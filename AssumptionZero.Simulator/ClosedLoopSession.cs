@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.Net.WebSockets;
 using System.Text;
 using System.Threading.Channels;
+using AssumptionZero.Infrastructure;
 using AssumptionZero.Infrastructure.Simulation;
 using static AssumptionZero.Infrastructure.Simulation.ExchangeProtocol;
 namespace AssumptionZero.Simulator;
@@ -55,7 +56,7 @@ public sealed class ClosedLoopSession(Recording recording, SimManifest manifest,
     {
         byte[] data = new byte[24 + payload.Length]; BinaryPrimitives.WriteInt64LittleEndian(data, step);
         BinaryPrimitives.WriteInt64LittleEndian(data.AsSpan(8), watermark);
-        BinaryPrimitives.WriteInt64LittleEndian(data.AsSpan(16), Stopwatch.GetTimestamp()); payload.CopyTo(data, 24);
+        BinaryPrimitives.WriteInt64LittleEndian(data.AsSpan(16), HostClock.TimestampNanoseconds()); payload.CopyTo(data, 24);
         await socket.SendAsync(data.AsMemory(), WebSocketMessageType.Binary, true, ct);
     }
     public async Task Run(CancellationToken ct)
@@ -94,7 +95,7 @@ public sealed class ClosedLoopSession(Recording recording, SimManifest manifest,
                         if (left > Stopwatch.Frequency / 500) await Task.Delay(TimeSpan.FromSeconds((double)left / Stopwatch.Frequency - 0.001), ct);
                         else { ct.ThrowIfCancellationRequested(); Thread.SpinWait(32); }
                     }
-                    SenderLateness.Add(Math.Max(0, Stopwatch.GetTimestamp() - target));
+                    SenderLateness.Add(NanosecondTime.FromTicks(Math.Max(0, Stopwatch.GetTimestamp() - target), Stopwatch.Frequency));
                     await Frame(ms, m.SequenceNumber, 0, m.Payload, ct);
                 }
                 await Frame(ms, 0, 0, [], ct);

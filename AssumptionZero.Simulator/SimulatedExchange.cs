@@ -31,7 +31,7 @@ public sealed class SimulatedExchange(SimManifest manifest)
         return (Array.IndexOf(manifest.Assets, i.Symbol[..^4]), Array.IndexOf(manifest.Assets, "USDT"), c.Price * Money(i.Tick), c.Quantity * Money(i.Step));
     }
     private ExecutionEvent Event(OrderCommand c, long id, string kind, OrderStatus status, long filled = 0, string reason = "") =>
-        new(++sequence, c.Id, c.Intent, c.Instrument, c.Buy, id, kind, (int)status, filled, c.Price, reason, Changed(c), Stopwatch.GetTimestamp());
+        new(++sequence, c.Id, c.Intent, c.Instrument, c.Buy, id, kind, (int)status, filled, c.Price, reason, Changed(c), AssumptionZero.Infrastructure.HostClock.TimestampNanoseconds());
     private BalanceValue[] Changed(OrderCommand c)
     {
         var (b, q, _, _) = Values(c);

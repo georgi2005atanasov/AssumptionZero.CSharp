@@ -82,10 +82,12 @@ public class SimulatedExchangeTests
         var trader = new SimulationTrader(ledger, [runtime]); trader.Decide(0);
         var cancel = trader.Outbox.Single(); Assert.AreEqual("cancel", cancel.Action);
         trader.Apply(new(1, 99, 99, 0, true, 42, "execution", 4, 10, 100, "", [new(0, "8999", "0"), new(1, "110", "0")], 0));
-        var reject = new ExecutionEvent(2, cancel.Id, cancel.Intent, 0, true, 42, "reject", 6, 0, 100, "unknown_or_terminal_order", [], 0);
-        trader.Apply(reject); trader.Apply(reject); trader.AssertSettled();
+        var reject = new ExecutionEvent(2, cancel.Id, cancel.Intent, 0, true, 42, "reject", 6, 0, 100, "unknown_or_terminal_order", [new(0, "8999", "0"), new(1, "110", "0")], 0);
+        trader.Apply(reject); trader.Apply(reject); trader.Apply(reject with { ServerTicks = 999 }); trader.AssertSettled();
         Assert.AreEqual(110L, runtime.Inventory.CurrentQuantity); Assert.AreEqual(0m, ledger.Reserved(0));
         Assert.ThrowsException<InvalidDataException>(() => trader.Apply(reject with { Price = 101 }));
+        reject.Balances[0] = new(0, "9999", "0");
+        Assert.ThrowsException<InvalidDataException>(() => trader.Apply(reject));
     }
 
     [TestMethod]
@@ -108,7 +110,7 @@ public class SimulatedExchangeTests
         string output = Path.Combine(Path.GetTempPath(), "az-closed-loop-test-" + Guid.NewGuid().ToString("N"));
         try
         {
-            int code = await ClosedLoopRunner.Run(["--recording", "demo", "--max-messages", "120", "--target-duration-seconds", "1", "--repetitions", "1", "--rust-app", rust!, "--out", output], CancellationToken.None);
+            int code = await ClosedLoopRunner.Run(["--recording", "demo", "--max-messages", "120", "--target-duration-seconds", "1", "--repetitions", "1", "--baseline-repetitions", "1", "--rust-app", rust!, "--out", output], CancellationToken.None);
             Assert.AreEqual(0, code);
             using var report = System.Text.Json.JsonDocument.Parse(await File.ReadAllTextAsync(Path.Combine(output, "closed-loop-comparison.json")));
             Assert.IsTrue(report.RootElement.GetProperty("exact_deterministic_equivalence").GetBoolean());
@@ -118,6 +120,12 @@ public class SimulatedExchangeTests
                 using var measured = System.Text.Json.JsonDocument.Parse(await File.ReadAllTextAsync(Path.Combine(output, $"run-1-{language}.json")));
                 Assert.AreEqual(108, measured.RootElement.GetProperty("processing_ns").GetProperty("count").GetInt32());
                 Assert.IsTrue(File.Exists(Path.Combine(output, $"run-1-{language}.json.samples.csv")));
+                var r = measured.RootElement;
+                Assert.IsFalse(r.GetProperty("sample_buffers").GetProperty("growth_detected").GetBoolean());
+                foreach (string key in new[] { "commands", "reports", "accepted", "fills", "decisions" })
+                    Assert.AreEqual(r.GetProperty("total_work").GetProperty(key).GetInt64(),
+                        r.GetProperty("warmup_work").GetProperty(key).GetInt64() + r.GetProperty("measured_work").GetProperty(key).GetInt64() + r.GetProperty("drain_work").GetProperty(key).GetInt64());
+                if (OperatingSystem.IsLinux()) Assert.IsTrue(r.GetProperty("scheduling").GetProperty("voluntary").GetInt64() >= 0);
             }
         }
         finally { if (Directory.Exists(output)) Directory.Delete(output, true); }

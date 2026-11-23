@@ -8,6 +8,8 @@ using AssumptionZero.Domain.Entities;
 using AssumptionZero.Domain.InMemory;
 using AssumptionZero.Infrastructure;
 using AssumptionZero.Infrastructure.External;
+using AssumptionZero.Infrastructure.Benchmarking;
+using System.Runtime;
 using AssumptionZero.Infrastructure.Simulation;
 using static AssumptionZero.Infrastructure.Simulation.ExchangeProtocol;
 
@@ -42,6 +44,14 @@ internal sealed class ClosedLoopClientSession
     private Process process = null!;
     private Stopwatch wall = null!;
     private long[,] readiness = null!;
+    private GcPauseListener? gcListener;
+    private long pauseStart, pauseEnd, startUtc, endUtc;
+    private SchedulingSnapshot scheduleStart = null!, scheduleEnd = null!;
+    private TradingWork workStart = null!, workEnd = null!;
+    private List<long> processingStarts = null!, reportStarts = null!, deliveryStarts = null!;
+    private int processingCapacity, eventCapacity;
+    private long drainDuration;
+    private string gcModeStart = "", gcModeEnd = "";
 
     public async Task Run(string url, string output, CancellationToken stop)
     {
@@ -54,6 +64,8 @@ internal sealed class ClosedLoopClientSession
         ReadManifest(await Receive(orderSocket, cancellationToken));
         InitializeTradingState();
         InitializeQueues();
+        InitializeMeasurements();
+        using var listener = gcListener = measure ? new GcPauseListener() : null;
         using var sessionWake = wake = new SemaphoreSlim(0);
         using var writerWake = sendWake = new SemaphoreSlim(0);
         flushed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -61,7 +73,6 @@ internal sealed class ClosedLoopClientSession
         Task marketTask = ReadMessages(marketSocket, true);
         Task reportTask = ReadMessages(orderSocket, false);
         Task sendTask = WriteMessages();
-        InitializeMeasurements();
         using var sessionProcess = process = Process.GetCurrentProcess();
         wall = Stopwatch.StartNew();
         readiness = new long[runtimes.Length, 4];
@@ -162,9 +173,16 @@ internal sealed class ClosedLoopClientSession
     {
         gcStart = new int[3];
         gcEnd = new int[3];
-        processing = new List<long>();
-        reportApply = new List<long>();
-        sendToApply = new List<long>();
+        processingCapacity = measure ? manifest.Frames - manifest.Warmup : 0;
+        eventCapacity = measure ? manifest.Frames : 0;
+        processing = new List<long>(processingCapacity);
+        processingStarts = new List<long>(processingCapacity);
+        reportApply = new List<long>(eventCapacity);
+        sendToApply = new List<long>(eventCapacity);
+        reportStarts = new List<long>(eventCapacity);
+        deliveryStarts = new List<long>(eventCapacity);
+        trader.ResponseTimes.EnsureCapacity(eventCapacity);
+        trader.ResponseStarts.EnsureCapacity(eventCapacity);
     }
 
     private void RecordTransportFailure(Exception exception)
@@ -261,12 +279,14 @@ internal sealed class ClosedLoopClientSession
 
             foreach (ExecutionEvent execution in packet.Events ?? [])
             {
-                long begin = Stopwatch.GetTimestamp();
+                long begin = HostClock.TimestampNanoseconds();
                 trader.Apply(execution, finishing);
-                if (measure && !finishing && frames > manifest.Warmup)
+                if (measure && !finishing && frames >= manifest.Warmup)
                 {
-                    reportApply.Add(Stopwatch.GetTimestamp() - begin);
-                    sendToApply.Add(Stopwatch.GetTimestamp() - execution.ServerTicks);
+                    reportStarts.Add(begin);
+                    deliveryStarts.Add(execution.ServerTicks);
+                    reportApply.Add(HostClock.TimestampNanoseconds() - begin);
+                    sendToApply.Add(HostClock.TimestampNanoseconds() - execution.ServerTicks);
                 }
             }
         }
@@ -382,7 +402,7 @@ internal sealed class ClosedLoopClientSession
             throw new InvalidDataException("Market sequence mismatch.");
         }
 
-        long begin = Stopwatch.GetTimestamp();
+        long begin = HostClock.TimestampNanoseconds();
         touchedInstruments.Clear();
         feed.ProcessBinaryFrame(frame.AsSpan(24));
         long eventTime = checked(BinaryPrimitives.ReadInt64LittleEndian(frame.AsSpan(32)) * 1000);
@@ -398,9 +418,10 @@ internal sealed class ClosedLoopClientSession
         }
 
         frames++;
-        long lastMarketTick = Stopwatch.GetTimestamp();
+        long lastMarketTick = HostClock.TimestampNanoseconds();
         if (measure && frames > manifest.Warmup)
         {
+            processingStarts.Add(begin);
             processing.Add(lastMarketTick - begin);
         }
 
@@ -419,7 +440,12 @@ internal sealed class ClosedLoopClientSession
 
     private void CaptureMeasurementStart(long lastMarketTick)
     {
-        measuredStart = lastMarketTick;
+        workStart = trader.Work();
+        scheduleStart = ProcessScheduling.Capture();
+        measuredStart = HostClock.TimestampNanoseconds();
+        startUtc = DateTime.UtcNow.Ticks;
+        gcModeStart = GCSettings.LatencyMode.ToString();
+        pauseStart = GC.GetTotalPauseDuration().Ticks;
         process.Refresh();
         for (int i = 0; i < 3; i++)
         {
@@ -434,7 +460,11 @@ internal sealed class ClosedLoopClientSession
     {
         finishing = true;
         trader.Measure = false;
-        measuredEnd = Stopwatch.GetTimestamp();
+        measuredEnd = HostClock.TimestampNanoseconds();
+        endUtc = DateTime.UtcNow.Ticks;
+        workEnd = trader.Work();
+        pauseEnd = GC.GetTotalPauseDuration().Ticks;
+        gcModeEnd = GCSettings.LatencyMode.ToString();
         process.Refresh();
         cpuEnd = process.TotalProcessorTime.Ticks;
         allocatedEnd = GC.GetTotalAllocatedBytes(false);
@@ -442,6 +472,7 @@ internal sealed class ClosedLoopClientSession
         {
             gcEnd[i] = GC.CollectionCount(i);
         }
+        scheduleEnd = ProcessScheduling.Capture();
     }
 
     private async Task WriteReport(string output)
@@ -449,6 +480,10 @@ internal sealed class ClosedLoopClientSession
         process.Refresh();
         long cpu = checked((cpuEnd - cpuStart) * 100);
         long rss = process.WorkingSet64;
+        drainDuration = HostClock.TimestampNanoseconds() - measuredEnd;
+        // Runtime events are delivered asynchronously. This grace period is outside
+        // the measured interval and RSS snapshot; raw counts disclose completeness.
+        if (gcListener is not null) await Task.Delay(200, cancellationToken);
         object report = CreateReport(cpu, rss);
         if (measure)
         {
@@ -462,7 +497,7 @@ internal sealed class ClosedLoopClientSession
 
     private object CreateReport(long cpu, long rss) => new
     {
-        schema_version = 1,
+        schema_version = 2,
         instrumented = measure,
         language = "CSharp",
         mode = manifest.Mode,
@@ -475,13 +510,35 @@ internal sealed class ClosedLoopClientSession
         trace_hash = trader.TraceHash(),
         state = trader.Snapshot(),
         cpu_nanoseconds = cpu,
+        measured_work = workEnd - workStart,
+        warmup_work = workStart,
+        drain_work = trader.Work() - workEnd,
+        total_work = trader.Work(),
+        work_scope = "client commands created and unique reports applied after warmup through end marker; drain excluded",
+        scheduling = new { start = scheduleStart, end = scheduleEnd,
+            voluntary = scheduleEnd.Voluntary - scheduleStart.Voluntary,
+            involuntary = scheduleEnd.Involuntary - scheduleStart.Involuntary,
+            main_thread_voluntary = scheduleEnd.MainThreadVoluntary - scheduleStart.MainThreadVoluntary,
+            main_thread_involuntary = scheduleEnd.MainThreadInvoluntary - scheduleStart.MainThreadInvoluntary,
+            scope = "process-wide getrusage deltas; /proc status is main-thread-only; per-thread snapshots are non-atomic" },
+        runtime = new { server_gc = GCSettings.IsServerGC, latency_mode_start = gcModeStart,
+            latency_mode_end = gcModeEnd, processor_count = Environment.ProcessorCount,
+            framework = System.Runtime.InteropServices.RuntimeInformation.FrameworkDescription,
+            threadpool_spin_limit = Environment.GetEnvironmentVariable("DOTNET_ThreadPool_UnfairSemaphoreSpinLimit") ?? Environment.GetEnvironmentVariable("COMPlus_ThreadPool_UnfairSemaphoreSpinLimit"),
+            tcp_nodelay = "enabled by SocketsHttpHandler default; verified with strace on .NET 10.0.12 Linux" },
+        gc = GcReport(),
+        sample_buffers = new { frame_capacity = processingCapacity, event_capacity = eventCapacity,
+            growth_detected = processing.Capacity != processingCapacity || processingStarts.Capacity != processingCapacity ||
+                reportApply.Capacity != eventCapacity || reportStarts.Capacity != eventCapacity ||
+                sendToApply.Capacity != eventCapacity || deliveryStarts.Capacity != eventCapacity ||
+                trader.ResponseTimes.Capacity != eventCapacity || trader.ResponseStarts.Capacity != eventCapacity },
         resident_bytes = rss,
         memory_snapshot_phase = "after_drain_before_report",
         allocated_bytes = allocatedEnd - allocatedStart,
         gc_collections = gcEnd.Zip(gcStart, (end, start) => end - start).ToArray(),
         drain_cpu_nanoseconds = (process.TotalProcessorTime.Ticks - cpuEnd) * 100,
         measured_duration_ns = measuredEnd - measuredStart,
-        drain_duration_ns = Stopwatch.GetTimestamp() - measuredEnd,
+        drain_duration_ns = drainDuration,
         wall_seconds = wall.Elapsed.TotalSeconds,
         processing_ns = Summary(processing),
         report_application_ns = Summary(reportApply),
@@ -498,23 +555,38 @@ internal sealed class ClosedLoopClientSession
             signal_fault = readiness[index, 3] }).ToArray()
     };
 
+    private object GcReport()
+    {
+        var pauses = gcListener?.Pauses.Where(p => p.EndUtcTicks >= startUtc && p.StartUtcTicks <= endUtc).ToArray() ?? [];
+        long Duration(GcPause p) => Math.Max(0, Math.Min(p.EndUtcTicks, endUtc) - Math.Max(p.StartUtcTicks, startUtc)) * 100;
+        return new { total_pause_ns = (pauseEnd - pauseStart) * 100, event_listener_enabled = gcListener is not null,
+            dropped_pauses = gcListener?.DroppedPauses, measurement_start_utc_ticks = startUtc, measurement_end_utc_ticks = endUtc,
+            measurement_start_monotonic_ns = measuredStart, measurement_end_monotonic_ns = measuredEnd,
+            event_delivery_grace_ms = 200, recorded_pause_count = pauses.Length,
+            by_generation = pauses.GroupBy(p => p.Generation).Select(g => new { generation = g.Key,
+                pauses = Summary(g.Select(Duration).ToList()), total_pause_ns = g.Sum(Duration) }).ToArray(),
+            pauses = pauses.Select(p => new { p.StartUtcTicks, p.EndUtcTicks, p.Reason, p.Generation, p.Collection,
+                overlap_ns = Duration(p) }).ToArray(),
+            scope = "GC suspend-to-restart intervals clipped to UTC measurement bounds; unknown generation remains null; runtime total pause is separate" };
+    }
+
     private async Task WriteSamples(string output)
     {
         using var csv = new StreamWriter(output + ".samples.csv");
-        await csv.WriteLineAsync("metric,index,nanoseconds");
-        foreach (var (name, samples)in new[]
+        await csv.WriteLineAsync("metric,index,nanoseconds,start_monotonic_ns,end_monotonic_ns");
+        foreach (var (name, samples, starts)in new[]
         {
-            ("frame_processing", processing),
-            ("report_application", reportApply),
-            ("command_creation_to_response_apply", trader.ResponseTimes),
-            ("report_delivery_and_apply", sendToApply)
+            ("frame_processing", processing, processingStarts),
+            ("report_application", reportApply, reportStarts),
+            ("command_creation_to_response_apply", trader.ResponseTimes, trader.ResponseStarts),
+            ("report_delivery_and_apply", sendToApply, deliveryStarts)
         }
 
         )
         {
             for (int i = 0; i < samples.Count; i++)
             {
-                await csv.WriteLineAsync($"{name},{i},{samples[i]}");
+                await csv.WriteLineAsync($"{name},{i},{samples[i]},{starts[i]},{starts[i] + samples[i]}");
             }
         }
     }

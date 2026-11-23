@@ -22,12 +22,18 @@ public sealed class SimulationTrader(AccountRiskLedger ledger, IInstrumentRuntim
     private readonly Dictionary<long, long> commandTimes = new();
 
     public List<long> ResponseTimes { get; } = new();
+    public List<long> ResponseStarts { get; } = new();
 
     private long nextCommand;
     private long lastSequence;
     private string? previousEvent;
     public long Commands { get; private set; }
     public long Reports => lastSequence;
+    public long AcceptedReports { get; private set; }
+    public long FillReports { get; private set; }
+    public long RejectedReports { get; private set; }
+    public long CancelReports { get; private set; }
+    public TradingWork Work() => new(Commands, Reports, AcceptedReports, FillReports, RejectedReports, CancelReports, Decisions, ReadyDecisions);
     public long Decisions { get; private set; }
     public long ReadyDecisions { get; private set; }
 
@@ -49,14 +55,11 @@ public sealed class SimulationTrader(AccountRiskLedger ledger, IInstrumentRuntim
             cancels.Add(command.Id, command);
         }
 
-        if (Measure)
-        {
-            commandTimes[command.Id] = Stopwatch.GetTimestamp();
-        }
-
-        Outbox.Add(command);
         Commands++;
         Trace($"C|{command.Id}|{command.Intent}|{index}|{(buy ? 1 : 0)}|{action}|{order}|{price}|{quantity}");
+        // Match Rust: construction, cancel bookkeeping and trace are complete.
+        if (Measure) commandTimes[command.Id] = HostClock.TimestampNanoseconds();
+        Outbox.Add(command);
     }
 
     public void Decide(int index)
@@ -127,9 +130,14 @@ public sealed class SimulationTrader(AccountRiskLedger ledger, IInstrumentRuntim
 
         if (commandTimes.Remove(execution.CommandId, out long created) && Measure)
         {
-            ResponseTimes.Add(Stopwatch.GetTimestamp() - created);
+            ResponseStarts.Add(created);
+            ResponseTimes.Add(HostClock.TimestampNanoseconds() - created);
         }
 
+        if (execution.Kind == "ack") AcceptedReports++;
+        if (execution.Kind == "reject") RejectedReports++;
+        if (execution.Kind == "execution" && execution.Status is 3 or 4) FillReports++;
+        if (execution.Kind == "execution" && execution.Status == 5) CancelReports++;
         lastSequence = execution.Sequence;
         previousEvent = fingerprint;
         TraceExecution(execution);
@@ -307,4 +315,10 @@ public sealed class SimulationTrader(AccountRiskLedger ledger, IInstrumentRuntim
             throw new InvalidOperationException("Unsettled client state after final report.");
         }
     }
+}
+
+public sealed record TradingWork(long Commands, long Reports, long Accepted, long Fills, long Rejected, long Cancels, long Decisions, long ReadyDecisions)
+{
+    public static TradingWork operator -(TradingWork a, TradingWork b) => new(a.Commands-b.Commands, a.Reports-b.Reports,
+        a.Accepted-b.Accepted, a.Fills-b.Fills, a.Rejected-b.Rejected, a.Cancels-b.Cancels, a.Decisions-b.Decisions, a.ReadyDecisions-b.ReadyDecisions);
 }

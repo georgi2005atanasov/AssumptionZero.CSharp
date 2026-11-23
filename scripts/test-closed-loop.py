@@ -24,7 +24,7 @@ class LauncherTests(unittest.TestCase):
     def test_defaults_and_no_credentials(self):
         r=self.run_command('run','--dry-run')
         self.assertEqual(0,r.returncode,r.stderr)
-        for s in ['--max-messages 500000','--target-duration-seconds 600','--repetitions 5']:
+        for s in ['--max-messages 500000','--target-duration-seconds 600','--repetitions 5','--baseline-repetitions 5']:
             self.assertIn(s,r.stdout)
         self.assertNotIn('Password',r.stdout+r.stderr)
     def test_check_is_deterministic_only(self):
@@ -41,5 +41,18 @@ class LauncherTests(unittest.TestCase):
         self.assertIn('physical cores',r.stderr)
     def test_out_of_range_cpu_fails(self):
         self.assertNotEqual(0,self.run_command('run','--app-cpus','999999','--dry-run').returncode)
+    def test_archive_and_runtime_experiment_are_explicit(self):
+        r=self.run_command('run','--dry-run','--recording-file','input.azr','--threadpool-spin-limit','0')
+        self.assertEqual(0,r.returncode,r.stderr)
+        self.assertIn('--recording-file',r.stdout)
+        self.assertIn('--threadpool-spin-limit 0',r.stdout)
+        self.assertNotIn('--recording ',r.stdout)
+        self.assertNotEqual(0,self.run_command('run','--dry-run','--recording','demo','--recording-file','input.azr').returncode)
+    def test_other_platforms_reject_linux_affinity_explicitly(self):
+        from unittest.mock import patch
+        for system in ['Windows','Darwin']:
+            with patch.object(launcher.platform,'system',return_value=system):
+                with self.assertRaisesRegex(ValueError,'only on Linux'):
+                    launcher.cpu_set('0')
 
 if __name__=='__main__': unittest.main()

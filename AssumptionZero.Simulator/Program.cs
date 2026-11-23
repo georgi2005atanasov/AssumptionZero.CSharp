@@ -6,6 +6,8 @@ if (args.Length == 0 || args[0] is "--help" or "-h")
     Console.WriteLine("""
         Usage:
           AssumptionZero.Simulator list
+          AssumptionZero.Simulator export RECORDING_UUID FILE [--max-messages N]
+          AssumptionZero.Simulator closed-loop --recording-file FILE --rust-root PATH [--max-messages N]
           AssumptionZero.Simulator demo [listen-url] [--speed N]
           AssumptionZero.Simulator replay RECORDING_UUID [listen-url]
             [--max-messages N | --all] [--speed N | --target-duration-seconds N]
@@ -28,6 +30,15 @@ try
     if (args[0] == "benchmark") return await BenchmarkRunner.RunAsync(args[1..], cancellation.Token);
     string connection = Environment.GetEnvironmentVariable("PG_CONNECTION") ?? AssumptionZero.AppDefaults.ConnectionString;
     var repository = new RecordingRepository(connection);
+    if (args.Length is 3 or 5 && args[0] == "export")
+    {
+        if (args.Length == 5 && args[3] != "--max-messages") throw new ArgumentException("Expected --max-messages N.");
+        int? limit = args.Length == 5 ? int.Parse(args[4], CultureInfo.InvariantCulture) : null;
+        var recordingToExport = await repository.LoadAsync(Guid.Parse(args[1]), cancellation.Token, limit);
+        RecordingArchive.Write(args[2], recordingToExport);
+        Console.WriteLine($"Exported {recordingToExport.Messages.Count} frames to {args[2]}.");
+        return 0;
+    }
     if (args is ["list"])
     {
         Console.WriteLine("Recording ID                           Messages       Payload bytes       Duration (ns)");

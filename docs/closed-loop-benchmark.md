@@ -4,8 +4,7 @@ This benchmark adds a complete local order cycle to the recorded SBE replay:
 market update → strategy/risk → reserve funds → send order over WebSocket →
 exchange acknowledgement/fill/rejection → account and inventory update → next decision.
 Both clients connect to the same C# exchange implementation. No Binance endpoint,
-API key, or live account is used. PostgreSQL only supplies the saved recording,
-which is loaded before client measurement.
+API key, or live account is used. PostgreSQL can supply the saved recording, or `--recording-file` can load a portable archive. Both are loaded before client measurement.
 
 ## Prepare, then measure
 
@@ -29,6 +28,9 @@ The CPU IDs are for the development machine. The launcher checks available CPUs
 and rejects sharing physical cores, including SMT siblings, between client and
 simulator. Omit affinity options on another machine or choose its CPU topology.
 `PG_CONNECTION`, `RUST_ROOT`, and `DOTNET_HOST_PATH` can override local setup.
+Pass `--rust-root` explicitly if the Rust checkout is not the sibling `assumption-zero` directory.
+On Windows/macOS invoke `python scripts/closed-loop-benchmark.py` directly and omit CPU affinity options.
+Use `prepare --offline` only when all build dependencies are already cached.
 The launcher preserves explicit database settings; its local default uses the
 installed database at 172.17.0.2. It never prints connection credentials.
 
@@ -39,9 +41,9 @@ therefore determined by the recording, not fixed at exactly 60 seconds.
 
 Before timing, each language replays the whole prefix twice using deterministic
 barriers. All four event/command hashes and final account/order states must match.
-Then each language runs one timing-disabled baseline, followed by five measured
-runs each, alternating C#→Rust and Rust→C#. The twelve paced runs take about
-**two hours**, plus preflight and cleanup. Each session starts a fresh process,
+Then each language runs five timing-disabled sessions, followed by five measured
+runs each, alternating C#→Rust and Rust→C#. The twenty paced runs take about
+**three hours twenty minutes**, plus preflight and cleanup. Each session starts a fresh process,
 exchange ledger, and order ID sequence.
 
 `prepare` saves hashes of source/configuration files and binaries. `run` refuses
@@ -78,7 +80,7 @@ latency benchmark.
 
 In **paced asynchronous mode**, the market loop does not wait for each order.
 A separate exchange loop advances pending executions and processes commands.
-Delays use monotonic milliseconds. TCP_NODELAY is enabled for the clients.
+Delays use monotonic milliseconds. Rust explicitly enables TCP_NODELAY. On .NET 10.0.12 Linux, syscall tracing verified that ClientWebSocket enables it through its default HTTP transport on both client sockets; it is not an absent-option defect on that runtime.
 After the last market frame, new decisions stop, outstanding commands drain,
 scheduled fills complete, and resting orders are cancelled. Both ledgers must
 agree with zero exchange holds, client reservations, or active orders.
@@ -110,7 +112,7 @@ CPU includes socket, JSON/protocol, hashing, queue, and runtime work. Frame samp
 cover market decode through strategy/risk/command creation; report and command
 latencies include different portions of the round trip. Command timing ends at
 the first acknowledgement, rejection, or cancel response, not at full fill.
-Server-to-application timestamps use the same Linux monotonic clock on this host.
+Server-to-application timestamps use a shared host clock in nanoseconds: CLOCK_MONOTONIC on Linux/macOS and QPC on Windows. Sender lateness is also converted to nanoseconds.
 Do not interpret simulated exchange delay as strategy computation time.
 
 Baselines disable per-event timing samples and Rust allocation counting, while
@@ -166,3 +168,48 @@ rebuilt binaries rather than combine partial results from different builds.
 
 Run the launcher as your normal user. Its selected `DOTNET_HOST_PATH` now also
 applies to the coordinator's C# child processes, keeping the runtime consistent.
+
+## Repeating the paper workload on Windows and macOS
+
+The paper's complete replay was **135 seconds**, not the launcher's 600-second
+default. Use the same `.azr` archive on every host. See
+[the replication instructions](cross-machine-replication-2026-11-22.md) for exact
+commands, tool versions, acceptance checks, and the separate runtime experiment.
+The archive preserves recording identity, sequence, elapsed arrival times, message
+types, and payloads. Export once on the database host:
+
+```sh
+dotnet AssumptionZero.Simulator/bin/Release/net10.0/AssumptionZero.Simulator.dll export fc401a92-7803-486e-8940-5db1eebc790c original-recording.azr --max-messages 500000
+```
+
+`--threadpool-spin-limit 0` sets `DOTNET_ThreadPool_UnfairSemaphoreSpinLimit=0`
+only in C# client processes. It is an explicitly labelled runtime experiment,
+not the default configuration. Keep its output separate from default-runtime
+results. Provenance records the requested setting, relevant inherited runtime
+settings, host details, binary/source hashes, and the archive hash.
+
+## Review corrections and fresh recordings
+
+The current closed-loop schema is version 2. See
+[the A1–A4 correction record](review-corrections-2026-11-22.md) for verification,
+measurement boundaries, GC/context-switch telemetry, and the fresh pilot results.
+Context-switch totals use Linux `getrusage(RUSAGE_SELF)`; `/proc/self/status`
+contains main-thread counters, which are retained separately alongside per-thread
+snapshots. Other platforms report unavailable context-switch telemetry explicitly.
+
+Timing samples reserve space before the replay and include start/end monotonic
+timestamps in the CSV. The coordinator rejects sample-buffer growth, missing
+Linux scheduling telemetry, GC pause-buffer drops, and client/exchange event-count
+mismatches. Per-run work is split into warmup, measurement, and drain, with paired
+Rust-minus-C# differences in the comparison summary. Exact equivalence holds only
+for the deterministic schedule.
+
+`--baseline-repetitions` defaults to 5 and can be set explicitly for a pilot.
+Timing-disabled sessions omit per-event latency arrays and the C# GC event listener,
+while retaining boundary counters, total runtime GC pause duration, work counters,
+traces and reconciliation. Thus the comparison estimates the combined cost of
+detailed timing and GC event collection. It does not eliminate all instrumentation.
+
+Use `python scripts/analyze-closed-loop.py RESULTS_DIRECTORY` after a successful
+campaign for per-configuration summaries and paired measurement-window work
+differences. Analysis preserves timed and timing-disabled sessions as separate groups.

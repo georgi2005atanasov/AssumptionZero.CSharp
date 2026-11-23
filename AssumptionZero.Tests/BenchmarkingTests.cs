@@ -51,6 +51,8 @@ public class BenchmarkingTests
         Assert.IsTrue(SpinWait.SpinUntil(() => listener.Pauses.Count > 0, TimeSpan.FromSeconds(2)),
             "The GC diagnostic listener did not receive a pause event.");
         Assert.IsTrue(listener.Pauses.All(p => p.EndUtcTicks >= p.StartUtcTicks));
+        Assert.IsTrue(SpinWait.SpinUntil(() => listener.Pauses.Any(p => p.Generation == 2 && p.Collection.HasValue), TimeSpan.FromSeconds(2)));
+        Assert.AreEqual(0, listener.DroppedPauses);
     }
 
     [TestMethod]
