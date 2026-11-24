@@ -1,0 +1,183 @@
+ASSUMPTIONZERO — WINDOWS AND MAC MEASUREMENTS
+Prepared 24 November 2026
+
+WHAT YOU DO
+
+1. Download and extract AssumptionZero-native-measurement-kit.zip on each machine.
+   Use a short local folder, e.g. C:\AZ on Windows or ~/AZ on Mac. Avoid cloud-sync
+   folders. Keep each machine's extracted copy separate. The ZIP already contains
+   both exact source revisions and the original recording; no GitHub login needed.
+2. Install the prerequisites below and reopen your terminal.
+3. Fill in machine-notes.txt (CPU/model, RAM, OS, power mode, anything unusual).
+4. Run doctor, then prepare, then pilot. Each must pass before the next step.
+5. Run full after the pilot passes, keep the computer plugged in, and let it finish.
+6. Return the files ending -return.tar.gz from the results folder, plus doctor.json.
+   Keep the original results directories until analysis and acceptance are complete.
+
+This is a native unrestricted-affinity replication. It does not reuse Linux CPU
+numbers or pretend that Apple Silicon has the Linux machine's SMT layout. Compare
+C# and Rust within each machine first. Hardware, OS, scheduling and available
+telemetry differ across machines. This cannot isolate an OS-only effect.
+
+INSTALL ON BOTH MACHINES
+
+- Git, needed for exact source-version and integrity checks, even though cloning
+  from GitHub is unnecessary. https://git-scm.com/downloads
+- Native 64-bit Python 3.11 or newer. No pip packages are required to run the kit.
+  https://www.python.org/downloads/
+- Rust/rustup, then the pinned compiler below. https://rust-lang.org/tools/install/
+- .NET SDK 10.0.401, which includes .NET and ASP.NET Core runtime 10.0.12.
+  Use the isolated installation below so a newer installed runtime does not
+  silently change the experiment. The package's global.json also pins the SDK.
+
+Use native Windows, not WSL or a VM. On Apple Silicon use ARM64 tools/Terminal;
+on an Intel Mac use x64. Do not use Rosetta. Full measurements need at least
+100 GiB of free space in the kit's filesystem; prepare/pilot require 15 GiB.
+There is no fixed RAM minimum established by our testing: leave enough RAM to
+avoid swapping; 16 GB is a sensible planning target, not a validated threshold.
+
+Windows additional prerequisite:
+Install Visual Studio Build Tools with the Desktop development with C++ workload,
+including MSVC and Windows SDK. The rustup installer may offer to help install it.
+Use the native MSVC Rust toolchain, not GNU/MinGW.
+https://rust-lang.github.io/rustup/installation/windows-msvc.html
+
+Mac additional prerequisite, in Terminal:
+  xcode-select --install
+Follow the installer if command-line tools are not already installed. Full Xcode
+and an IDE are unnecessary for this benchmark.
+https://developer.apple.com/documentation/xcode/installing-the-command-line-tools/
+
+PIN RUST (BOTH MACHINES)
+
+  rustup toolchain install 1.98.1 --profile minimal
+
+The launcher selects this compiler for its own child processes. It does not
+change your global Rust default or trust a moving stable toolchain.
+
+ISOLATED .NET — WINDOWS POWERSHELL
+
+Open PowerShell in the extracted kit folder, then run:
+
+  Invoke-WebRequest https://dot.net/v1/dotnet-install.ps1 -OutFile dotnet-install.ps1
+  powershell -NoProfile -ExecutionPolicy Bypass -File .\dotnet-install.ps1 -Version 10.0.401 -InstallDir "$PWD\tools\dotnet" -NoPath
+
+The execution-policy choice applies only to that installer process. It does not
+change the machine's persistent execution policy. The download is Microsoft's
+official installation script; no administrator rights are needed for this SDK
+folder. The C++ build tools may separately need installation permissions.
+
+ISOLATED .NET — MAC TERMINAL
+
+Open Terminal in the extracted kit folder, then run:
+
+  curl -fL https://dot.net/v1/dotnet-install.sh -o dotnet-install.sh
+  bash dotnet-install.sh --version 10.0.401 --install-dir "$PWD/tools/dotnet" --no-path
+
+Installer reference:
+https://learn.microsoft.com/en-us/dotnet/core/tools/dotnet-install-script
+SDK/runtime download reference:
+https://dotnet.microsoft.com/en-us/download/dotnet/10.0
+
+Internet is needed for these installations and the first build's dependency
+restore. The measurement uses a local recording and local exchange simulator;
+it needs no PostgreSQL, Docker, Binance connection, account or API key.
+
+COMMANDS — WINDOWS POWERSHELL
+
+Run each command only after the previous one completes successfully:
+
+  py -3 start.py doctor
+  py -3 start.py prepare
+  py -3 start.py pilot
+  py -3 start.py full
+
+COMMANDS — MAC TERMINAL
+
+  python3 start.py doctor
+  python3 start.py prepare
+  python3 start.py pilot
+  python3 start.py full
+
+You can also use start-windows.cmd MODE or bash start-mac.sh MODE. All paths are
+resolved relative to the kit, so spaces in its absolute path are supported.
+The launcher temporarily prevents idle system sleep on Windows and macOS; keep
+power connected, leave the terminal running and do not close a laptop lid.
+Avoid games, builds, backups, large downloads and other heavy work while timing.
+Record the normal chosen power mode; do not change it between pilot and full.
+
+WHAT EACH STEP DOES
+
+doctor: verifies the packaged files, recording, source revisions, native tool
+architectures and exact versions. Writes doctor.json. This is not a native test.
+
+prepare: builds both clients in Release and runs four deterministic full-input
+sessions (twice per language). Each must reconcile and match the original trace
+and operation counts. No database is used. A successful result authorises the
+pilot for this exact machine/build/toolchain.
+
+pilot: four deterministic preflights, five timing-disabled sessions per language,
+then five alternating timed pairs, using all 500,000 frames at the 135-second
+replay rate. About 45 minutes of paced work plus checks and file writing.
+
+full: four deterministic preflights, five timing-disabled sessions per language,
+then 500 alternating timed pairs at the same rate. About 37 hours 53 minutes of
+paced work plus checks, final drains, analysis and archive compression. Allow
+roughly 40–42 hours, possibly longer on a slower machine. Windows and Mac can
+run independently at the same time. No Linux measurements are started by this kit.
+
+Each run excludes the first 50,000 frames and measures the remaining 450,000.
+This matches the existing protocol; it does not newly prove warmup completion.
+The baseline retains normal runtime settings. Earlier spin-limit/GC/affinity
+experiment environment overrides are cleared only for child processes, with
+their names recorded. The user's global configuration remains unchanged.
+
+Full is blocked until a matching pilot succeeds. Source/build/toolchain changes
+require preparation and pilot again. Do not edit code during a campaign.
+There is no automatic resume after interruption. A rerun uses a fresh result
+folder. Preserve the partial output so a failure is not hidden.
+
+RETURN RESULTS
+
+Every successful stage prints RETURN THIS FILE and a SHA-256 checksum. Return
+its -return.tar.gz file; the full archive contains raw samples, client/exchange
+JSON files, provenance, machine notes, logs, summary validation and basic analysis.
+A SHA256SUMS list is inside. Duplicate inner .tar.gz archives are omitted to avoid
+sending the same measurements twice. There is no automated upload.
+
+On failure, retain the printed results directory. To package it for diagnosis:
+
+Windows: py -3 start.py collect --results "results\THE-FAILED-DIRECTORY"
+Mac:     python3 start.py collect --results "results/THE-FAILED-DIRECTORY"
+
+Do not reuse an existing return-archive filename. If a hard crash leaves
+.native-campaign.lock behind, first check no benchmark process is still running;
+only then delete that lock directory before trying again. Do not delete results.
+
+WHAT IS ALREADY VERIFIED, AND WHAT IS NOT
+
+The client changes were previously validated on Linux, including full-input
+correctness and short measurement pilots. This kit adds packaging, prerequisite,
+acceptance, logging and return-archive automation around that measured code.
+The added automation has local tests. See kit-validation.json for exact checks.
+Native Windows/macOS compilation and execution are still unverified until you
+run prepare and pilot on those machines. If either fails, send the failure
+archive before investing in the full run.
+
+Linux process context switches and per-thread snapshots are not currently
+available in the Windows/macOS reports. They are missing, not zero. CPU, RSS,
+latency, C# GC telemetry and trading-work counters remain the replication targets.
+Native power mode must be documented manually. No profiling traces are captured
+by these timing campaigns; profiling overhead would require separate runs.
+
+The same package can run unpinned on native Linux as an optional matched-policy
+reference, but it does not replace the existing pinned Linux review campaign.
+Linux users must handle sleep prevention separately. The main Linux script still
+runs 50 single-logical-CPU pairs followed by 500 sibling-CPU pairs.
+
+AFTER YOU RETURN THE OUTPUTS
+
+We still need to audit the raw samples, assess instrumentation overhead, compare
+paired CPU/RSS/latency/work counts, account for any failed runs or changed
+conditions, and update the paper. A completed campaign is evidence to analyse,
+not automatic proof of a language effect or an additive CPU-cost breakdown.
