@@ -98,6 +98,13 @@ class NativeCampaignTests(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError,'Rust'):
             m.check_versions(m.SDK,runtimes,'rustc 1.99.0 (abc)')
 
+    def test_native_architecture_aliases(self):
+        for name in ['AMD64','x86_64','amd64']:
+            self.assertEqual('x64',m.native_architecture(name))
+        for name in ['ARM64','arm64','aarch64']:
+            self.assertEqual('arm64',m.native_architecture(name))
+        self.assertIsNone(m.native_architecture('x86'))
+
     def test_environment_does_not_mutate_parent(self):
         source=dict(PATH='unchanged',DOTNET_gcServer='1',COMPlus_ThreadPool_UnfairSemaphoreSpinLimit='0',RUSTFLAGS='-C target-cpu=native',APP_CPUS='2',CARGO_BUILD_TARGET='foreign')
         env,removed=m.clean_environment(source,'/sdk/dotnet','/cargo')

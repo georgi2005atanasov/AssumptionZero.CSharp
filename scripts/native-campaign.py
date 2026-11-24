@@ -71,6 +71,10 @@ def check_versions(sdk, runtimes, rust):
     require(re.search(r'^rustc ' + re.escape(RUST) + r'\b', rust), f'Rust {RUST} required. Run: rustup toolchain install {RUST} --profile minimal')
 
 
+def native_architecture(machine):
+    return {'amd64': 'x64', 'x86_64': 'x64', 'arm64': 'arm64', 'aarch64': 'arm64'}.get(machine.lower())
+
+
 def verify_kit(kit):
     manifest = json.loads((kit / 'kit-manifest.json').read_text(encoding='utf-8'))
     for name, expected in manifest['files'].items():
@@ -105,7 +109,7 @@ def doctor(kit, explicit_dotnet=None):
     rust = capture([rustc, '--version', '--verbose'], kit / 'rust', env)
     check_versions(sdk, runtimes, rust)
     info = capture([dotnet, '--info'], cs, env)
-    arch = {'AMD64': 'x64', 'x86_64': 'x64', 'arm64': 'arm64', 'aarch64': 'arm64'}.get(platform.machine())
+    arch = native_architecture(platform.machine())
     require(arch is not None, 'Only native x64 and ARM64 are supported by this kit.')
     require(re.search(r'Architecture:\s+' + arch + r'\b', info), '.NET host architecture differs from Python/host architecture.')
     target = ('x86_64' if arch == 'x64' else 'aarch64') + {'Windows': '-pc-windows-msvc', 'Darwin': '-apple-darwin', 'Linux': '-unknown-linux-gnu'}[system]
