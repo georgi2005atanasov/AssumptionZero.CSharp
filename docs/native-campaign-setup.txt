@@ -1,6 +1,15 @@
 ASSUMPTIONZERO — WINDOWS AND MAC MEASUREMENTS
 Prepared 24 November 2026
 
+ROLE IN THE REVIEW
+
+This is supplementary replication on another machine. It does not replace the
+required Linux campaign: 50 pairs on one logical CPU, then 500 pairs on both SMT
+threads of one physical core, with Linux thread/context-switch telemetry.
+Run that campaign on the original Linux machine using run-review-campaigns.sh.
+Windows alone cannot complete A3. The Mac is optional. See REVIEW-PLAN.txt for
+the requirement mapping, Linux commands, and what remains after recording.
+
 WHAT YOU DO
 
 1. Download and extract AssumptionZero-native-measurement-kit.zip on each machine.

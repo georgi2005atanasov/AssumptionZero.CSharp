@@ -36,22 +36,20 @@ AZ_RECORDING="$(realpath -- "$AZ_RECORDING")"
 AZ_OUT="$(realpath -m -- "$AZ_OUT")"
 [[ -f "$AZ_RUST/Cargo.toml" && -f "$AZ_RECORDING" ]] || { printf 'Rust project or replay archive is missing. Use --rust-root and --recording-file.\n' >&2; exit 2; }
 [[ ! -e "$AZ_OUT" ]] || { printf 'Output already exists; choose a fresh --out directory: %s\n' "$AZ_OUT" >&2; exit 2; }
-# Both configurations use runtime defaults, excluding earlier spin-zero experiments.
-unset DOTNET_ThreadPool_UnfairSemaphoreSpinLimit COMPlus_ThreadPool_UnfairSemaphoreSpinLimit
-python3 - "$AZ_ROOT" "$AZ_RECORDING" <<'PY'
-import importlib.util,sys
-from pathlib import Path
-sys.dont_write_bytecode=True
-spec=importlib.util.spec_from_file_location('closed_loop',Path(sys.argv[1])/'scripts/closed-loop-benchmark.py')
-m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m)
-clients=m.cpu_set('2,3'); simulator=m.cpu_set('0,4,6,8,10,12,14')
-if len(m.physical(clients)) != 1 or m.physical(clients)&m.physical(simulator):
-    sys.exit('CPU 2 and 3 must be siblings of one physical core, separate from the simulator cores.')
-# File hash includes the AZR1 header. This pins the exact original 500,000-frame input.
-expected='ff2e9b133633028334f844ea75e7f7846cb003656cad2079085706ef1b9245bf'
-if m.digest(Path(sys.argv[2])) != expected:
-    sys.exit('Replay archive hash differs from the validated original recording.')
-PY
+# Clear experiment overrides in this launcher only. Keep explicitly selected tool paths.
+AZ_CLEARED_OVERRIDES=""
+while IFS= read -r AZ_NAME; do
+    case "${AZ_NAME^^}" in
+        DOTNET_HOST_PATH|CARGO) continue;;
+        DOTNET_*|COMPLUS_*|CARGO_PROFILE_*|APP_CPUS|SIMULATOR_CPUS|RUSTFLAGS|CARGO_ENCODED_RUSTFLAGS|RUSTC|RUSTC_WRAPPER|RUSTC_WORKSPACE_WRAPPER|CARGO_TARGET_DIR|CARGO_BUILD_TARGET)
+            AZ_CLEARED_OVERRIDES+=" $AZ_NAME"
+            unset "$AZ_NAME";;
+    esac
+done < <(compgen -e)
+export AZ_CLEARED_OVERRIDES
+export DOTNET_ROLL_FORWARD=LatestPatch
+AZ_PROTOCOL=(python3 "$AZ_ROOT/scripts/review-protocol.py")
+"${AZ_PROTOCOL[@]}" preflight --rust-root "$AZ_RUST" --recording-file "$AZ_RECORDING"
 AZ_LAUNCHER=(python3 "$AZ_ROOT/scripts/closed-loop-benchmark.py")
 AZ_COMMON=(--rust-root "$AZ_RUST" --recording-file "$AZ_RECORDING" --max-messages 500000 --target-duration-seconds 135 --baseline-repetitions 5 --simulator-cpus 0,4,6,8,10,12,14)
 az_command() { printf ' '; printf '%q ' "$@"; printf '\n'; }
@@ -78,14 +76,20 @@ trap 'exit 130' INT
 trap 'exit 143' TERM
 printf 'Results: %s\nKeep the machine on power and awake; avoid builds, source edits and competing workloads during recording.\n' "$AZ_OUT"
 printf '%s stage=preparation\n' "$(date -u +%FT%TZ)" > "$AZ_OUT/status.txt"
+"${AZ_PROTOCOL[@]}" preflight --rust-root "$AZ_RUST" --recording-file "$AZ_RECORDING" --out "$AZ_OUT"
 "${AZ_LAUNCHER[@]}" prepare --rust-root "$AZ_RUST" 2>&1 | tee "$AZ_OUT/prepare.log"
 az_run() {
     AZ_STAGE="$1"
     printf '%s stage=%s\n' "$(date -u +%FT%TZ)" "$AZ_STAGE" >> "$AZ_OUT/status.txt"
     "${AZ_LAUNCHER[@]}" run "${AZ_COMMON[@]}" --repetitions "$2" --app-cpus "$3" --out "$AZ_OUT/$1" 2>&1 | tee "$AZ_OUT/$1.log"
+    AZ_PREVIOUS=()
+    if [[ "$AZ_STAGE" == whole-core-500 && -f "$AZ_OUT/single-cpu-50/requirements-validation.json" ]]; then
+        AZ_PREVIOUS=(--previous "$AZ_OUT/single-cpu-50")
+    fi
+    "${AZ_PROTOCOL[@]}" validate --out "$AZ_OUT/$1" --affinity "$3" "${AZ_PREVIOUS[@]}" 2>&1 | tee "$AZ_OUT/$1-validation.log"
     python3 "$AZ_ROOT/scripts/analyze-closed-loop.py" "$AZ_OUT/$1" 2>&1 | tee "$AZ_OUT/$1-analysis.log"
     # The underlying launcher archives raw results before analysis; preserve both summaries separately.
-    tar -czf "$AZ_OUT/$1-analysis.tar.gz" -C "$AZ_OUT/$1" analysis.json analysis.md
+    tar -czf "$AZ_OUT/$1-analysis.tar.gz" -C "$AZ_OUT/$1" analysis.json analysis.md requirements-validation.json
 }
 if [[ "$AZ_PHASE" != whole ]]; then az_run single-cpu-50 50 2; fi
 if [[ "$AZ_PHASE" != single ]]; then az_run whole-core-500 500 2,3; fi

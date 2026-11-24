@@ -44,6 +44,7 @@ def main():
         revisions[name]=revision
     shutil.copy2(out/'csharp/scripts/native-campaign.py',out/'start.py')
     shutil.copy2(out/'csharp/docs/native-campaign-setup.txt',out/'START-HERE.txt')
+    shutil.copy2(out/'csharp/docs/reviewer-measurement-plan.txt',out/'REVIEW-PLAN.txt')
     shutil.copy2(args.recording_file,out/'original-recording.azr')
     (out/'global.json').write_text(json.dumps({'sdk':{'version':'10.0.401','rollForward':'disable','allowPrerelease':False}},indent=2)+'\n')
     (out/'start-windows.cmd').write_bytes(b'@echo off\r\npy -3 "%~dp0start.py" %*\r\nexit /b %errorlevel%\r\n')
@@ -52,7 +53,7 @@ def main():
     files={}
     for name in revisions:
         for rel in git(out/name,'ls-files').splitlines():files[name+'/'+rel]=sha(out/name/rel)
-    for name in ['start.py','START-HERE.txt','global.json','start-windows.cmd','start-mac.sh','original-recording.azr']:files[name]=sha(out/name)
+    for name in ['start.py','START-HERE.txt','REVIEW-PLAN.txt','global.json','start-windows.cmd','start-mac.sh','original-recording.azr']:files[name]=sha(out/name)
     (out/'kit-manifest.json').write_text(json.dumps({'format':1,'revisions':revisions,'recording_file_sha256':RECORDING_HASH,'files':files},indent=2)+'\n')
     print('Staged exact-source kit:',out)
     print('Validate this staging folder, add kit-validation.json, then use pack-native-kit.py to produce the ZIP.')

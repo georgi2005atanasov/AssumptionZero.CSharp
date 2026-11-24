@@ -188,11 +188,11 @@ def run_logged(command, cwd, env, log):
             raise
 
 
-def validate_results(folder, pairs=None):
+def validate_results(folder, pairs=None, *, affinity=None):
     summary = json.loads((folder / 'closed-loop-comparison.json').read_text(encoding='utf-8'))
     require(summary['dataset_sha256'] == DATASET, 'Recording content hash mismatch.')
     require(summary['messages'] == 500000 and summary['warmup_messages'] == 50000, 'Workload size mismatch.')
-    require(summary['target_seconds'] == 135 and summary['client_affinity'] is None, 'Duration/affinity policy mismatch.')
+    require(summary['target_seconds'] == 135 and summary['client_affinity'] == affinity, 'Duration/affinity policy mismatch.')
     require(summary['requested_threadpool_spin_limit'] is None, 'Unexpected runtime experiment.')
     expected_keys = {(label, lang) for label in ['correctness', 'repeat-correctness'] for lang in ['CSharp', 'Rust']}
     if pairs is not None:

@@ -26,6 +26,11 @@ if [[ "$2" == run ]]; then
     if [[ "${!i}" == --out ]]; then j=$((i+1)); mkdir -p -- "${!j}"; fi
   done
 fi
+if [[ "$1" == */review-protocol.py && "$2" == validate ]]; then
+  for ((i=1;i<=$#;i++)); do
+    if [[ "${!i}" == --out ]]; then j=$((i+1)); printf '{}\\n' > "${!j}/requirements-validation.json"; fi
+  done
+fi
 if [[ "$1" == */analyze-closed-loop.py ]]; then
   printf '{}\\n' > "$2/analysis.json"
   printf 'Test summary\\n' > "$2/analysis.md"
@@ -43,6 +48,14 @@ fi
         for name in ['single-cpu-50','whole-core-500']:
             self.assertTrue((self.root/'results'/f'{name}-analysis.tar.gz').is_file())
         self.assertIn('stage=complete exit=0',(self.root/'results/status.txt').read_text())
+    def test_failed_prerequisites_never_build_or_record(self):
+        self.env['AZ_TEST_FAIL']='preflight';r=self.run_script()
+        self.assertNotEqual(0,r.returncode)
+        calls=(self.root/'calls').read_text()
+        self.assertNotIn(' prepare ',calls)
+        self.assertNotIn(' --repetitions ',calls)
+        self.assertFalse((self.root/'results').exists())
+
     def test_failed_prepare_never_runs_campaign(self):
         self.env['AZ_TEST_FAIL']='prepare';r=self.run_script()
         self.assertNotEqual(0,r.returncode)
@@ -53,6 +66,12 @@ fi
         self.assertNotEqual(0,r.returncode)
         self.assertNotIn('--repetitions 500',(self.root/'calls').read_text())
         self.assertIn('stage=single-cpu-50 exit=41',(self.root/'results/status.txt').read_text())
+    def test_failed_required_telemetry_stops_second_campaign(self):
+        self.env['AZ_TEST_FAIL']='validate';r=self.run_script()
+        self.assertNotEqual(0,r.returncode)
+        self.assertNotIn('--repetitions 500',(self.root/'calls').read_text())
+        self.assertFalse((self.root/'results/single-cpu-50-analysis.tar.gz').exists())
+
     def test_whole_phase_skips_single(self):
         r=self.run_script('--phase','whole');self.assertEqual(0,r.returncode,r.stderr)
         calls=(self.root/'calls').read_text()

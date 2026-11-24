@@ -1,0 +1,115 @@
+ASSUMPTIONZERO — RECORDINGS REQUIRED BY THE REVIEW
+24 November 2026
+
+Run the Linux review campaign and the Windows replication. They answer different
+questions and must be reported separately. Windows alone does not satisfy the
+Linux affinity and context-switch requirements in section A of the corrections.
+The Mac is optional and can be omitted.
+
+REQUIRED LINUX SEQUENCE
+
+On the original Linux machine, from the C# project:
+
+  bash scripts/run-review-campaigns.sh --dry-run
+  bash scripts/run-review-campaigns.sh
+
+For a run that survives closing the terminal, use instead of the second command:
+
+  mkdir -p benchmark-results
+  nohup bash scripts/run-review-campaigns.sh > "benchmark-results/campaign-$(date -u +%Y%m%dT%H%M%SZ).log" 2>&1 < /dev/null &
+
+The first command checks prerequisites and prints the campaign commands. It does
+not build or measure. The second builds both Release clients once and executes:
+
+1. 50 alternating C#/Rust pairs with each client restricted to logical CPU 2.
+2. 500 alternating pairs with each client restricted to sibling CPUs 2 and 3,
+   which together form one physical core on the original Linux machine.
+
+Each configuration also has four deterministic correctness sessions (two per
+language) and five timing-disabled sessions per language. Both configurations
+use the same 500,000-frame recording, 135-second replay target, 50,000-frame
+warmup exclusion, simulator CPUs 0,4,6,8,10,12,14, and reviewed runtime defaults.
+Allow about 42 hours of paced work plus checks, drains, analysis and compression.
+Reserve at least 100 GiB. Keep the machine awake and powered, avoid heavy work,
+and do not change source, tools or power policy during the sequence.
+
+The launcher verifies the physical-core layout; these CPU numbers must not be
+copied to a different machine. The tool versions are pinned to .NET SDK 10.0.401,
+.NET/ASP.NET Core 10.0.12 and rustc 1.98.1, as in the Windows kit. A newer tool
+version is rejected, rather than silently changing the measurement conditions.
+Inherited GC, JIT, spin, affinity and compiler experiment overrides are cleared
+in the launcher; the user's shell settings remain unchanged.
+
+WHAT EACH REVIEW ITEM RECORDS OR CHECKS
+
+A1 — TCP_NODELAY: the existing Linux socket trace confirmed that .NET's
+SocketsHttpHandler already enables it; Rust explicitly enables it. The corrected
+reports document this. No evidence supports blaming the old difference on Nagle.
+A2 — C# server/workstation GC, active latency mode at both window boundaries,
+processor count, total runtime GC pause duration, pause events and distributions
+by generation. Detailed event collection is disabled in timing-disabled sessions;
+aggregate GC pause totals remain available for the overhead comparison.
+A3 — OS thread counts, process-wide voluntary/involuntary switch deltas from
+getrusage and main-thread/per-thread snapshots from /proc for BOTH clients.
+/proc/self/status alone is not a process-wide switch counter. An async wakeup
+is not necessarily a context switch. Both affinity configurations are recorded.
+A4 — Commands, accepted orders, rejections, fills, cancellations, reports and
+strategy decision counts for warmup, measurement, drain and total; per-pair
+Rust-minus-C# differences for the measured window. Deterministic equivalence
+holds for the deterministic schedule only; paced runs can perform different work.
+Additional requirements — corrected command-creation-to-response timer,
+preallocated sample buffers with growth checks, CPU-frequency/policy snapshots,
+five timing-disabled sessions per language per configuration, and simulator
+revision/binary hashes in provenance.
+
+Required recording checks stop the sequence if telemetry is missing, GC events
+are dropped, buffers grow, paired work totals disagree, run order is wrong,
+CPU policy changes between snapshots, or sources/binaries differ between the
+two configurations. The exact historical deterministic trace must still match.
+Snapshot checks cannot detect every temporary power-policy change during a run;
+keep the machine's configuration unchanged. Detailed raw-sample audit and
+statistical analysis still follow after you return the recordings.
+
+The 50-pair stage is the corrected-code single-CPU reference requested by the
+review. It is not a literal rerun of historical B0: both code revisions and
+instrumentation have changed. Preserve B0 and report those differences. The
+cleaner affinity comparison is between the two new configurations.
+
+WINDOWS REPLICATION
+
+Use the updated AssumptionZero-native-measurement-kit.zip. Follow START-HERE.txt
+for installations, then run in the extracted kit folder, one command at a time:
+
+  py -3 start.py doctor
+  py -3 start.py prepare
+  py -3 start.py pilot
+  py -3 start.py full
+
+The pilot has five timed pairs; full has 500. Each includes five timing-disabled
+sessions per language and deterministic checks. Input, replay rate, warmup,
+source revisions and tool versions match the corrected benchmark. Native Windows
+uses unrestricted affinity and does not supply Linux /proc/getrusage counters.
+It therefore answers the earlier request to repeat on another machine, not A3.
+Compare C# with Rust within each machine; differences across machines combine
+hardware, OS and scheduling policy. Native Windows build/run validation happens
+in prepare and pilot before the long run. Allow about 40–42 hours for full.
+
+RETURN AND REMAINING WORK
+
+Linux: keep the whole new benchmark-results/review-... directory. Return both
+phase .tar.gz archives, both -analysis.tar.gz archives (including requirements
+validation), protocol.json, status.txt and logs. Preserve failed/partial runs.
+Windows: return doctor.json and the prepare/pilot/full -return.tar.gz archives.
+No new full campaign has been run while preparing these changes.
+
+After return: audit raw samples, compute paired effects and confidence intervals,
+compare instrumentation overhead and measured work, update tables and figures,
+and assess practical significance against an author-chosen application budget.
+GC pauses and context switches do not form an additive decomposition of CPU
+seconds. A table claiming exact seconds spent on serialization or memory
+management would require separate profiling/controlled experiments. Neither this
+campaign nor the reviewer document establishes those causal totals.
+
+The first 50,000 frames remain excluded from latency samples. Within-run 25k-block
+curves can assess the measured portion but cannot prove warmup completed inside
+the excluded portion. Preserve that qualification in the paper.
