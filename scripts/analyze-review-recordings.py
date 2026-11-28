@@ -16,6 +16,8 @@ SEED=20261127
 REPS=2000
 
 def summary(v):
+    if all(x is None for x in v):return None
+    assert all(x is not None for x in v), 'Mixed available/unavailable observations'
     return dict(n=len(v),median=float(np.median(v)),p5=float(np.quantile(v,.05)),p95=float(np.quantile(v,.95)),minimum=float(np.min(v)),maximum=float(np.max(v)))
 
 def hl(d):
@@ -40,7 +42,14 @@ def main():
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('audit',type=Path);args=p.parse_args();out=args.audit
     audit=json.loads((out/'raw-validation.json').read_text())
     raw=out/'raw-run-summaries.jsonl';records=[json.loads(line) for line in raw.read_text().splitlines()]
-    assert len(records)==audit['timed_runs']==1100
+    assert len(records)==audit['timed_runs']
+    phases=[]
+    for phase in sorted({r['phase'] for r in records}):
+        rows=[r for r in records if r['phase']==phase]
+        assert len(rows)%2==0
+        n=len(rows)//2
+        if n>=50:phases.append((phase,n))
+    assert phases, 'No full campaign phases (at least 50 pairs)'
     baselines=json.loads((out/'baseline-sessions.json').read_text())
     metrics=[('cpu_s','Process CPU','s'),('rss_mib','Resident memory','MiB')]+[(f'{key}.{q}',label+f' P{percent}','µs') for key,label in LABELS.items() for q,percent in enumerate(QUANTILES)]
     def value(rec,key):
@@ -52,7 +61,7 @@ def main():
     path=out/'paired-statistics.json'
     if path.exists():
         old=json.loads(path.read_text());assert old['source_raw_summary_sha256']==result['source_raw_summary_sha256'];result=old
-    for phase,n in [('single-cpu-50',50),('whole-core-500',500)]:
+    for phase,n in phases:
         rows=[r for r in records if r['phase']==phase];by={(r['language'],r['run']):r for r in rows}
         assert len(by)==2*n
         rng=np.random.default_rng(SEED+n);indices={}
@@ -74,7 +83,12 @@ def main():
             b=[r for r in baselines if r['phase']==phase and r['language']==lang]
             phaseout['timing_disabled'][lang]={}
             for key in ['cpu_s','rss_mib','voluntary','involuntary']+(['gc_pause_ms'] if lang=='CSharp' else []):
-                timed=phaseout['resources'][lang][key]['median'];off=summary([r[key] for r in b])
+                resource=phaseout['resources'][lang][key];off=summary([r[key] for r in b])
+                if resource is None and off is None:
+                    phaseout['timing_disabled'][lang][key]=None
+                    continue
+                assert resource is not None and off is not None
+                timed=resource['median']
                 phaseout['timing_disabled'][lang][key]=dict(off=off,timed_median=timed,median_change_pct=100*(timed/off['median']-1),interpretation='Separate groups; five disabled runs at start, not a paired causal overhead estimate.')
         # Descriptive checks for ordering and runtime variation, without fitting a causal model.
         phaseout['chronology']={}
@@ -99,7 +113,7 @@ def main():
     writecsv('paired-effects.csv',table)
     writecsv('per-run-quantiles.csv',[dict(phase=r['phase'],language=r['language'],run=r['run'],**{key:value(r,key) for key,_,_ in metrics}) for r in records])
     work=[]
-    for phase,n in [('single-cpu-50',50),('whole-core-500',500)]:
+    for phase,n in phases:
         by={(r['language'],r['run']):r for r in records if r['phase']==phase}
         for i in range(1,n+1):work.append(dict(phase=phase,pair=i,**{k:by['Rust',i]['measured_work'][k]-by['CSharp',i]['measured_work'][k] for k in by['Rust',i]['measured_work']}))
     writecsv('paired-work.csv',work)
