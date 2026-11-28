@@ -1,13 +1,13 @@
 ASSUMPTIONZERO SUBMISSION PREPARATION
 28 November 2026
 
-FIRST DECISION: JOURNAL ELIGIBILITY
+JOURNAL ELIGIBILITY — ASSIGNED TO THE TEACHERS
 
 The current SPE Submission Topic and Scope Form restricts AI to language editing.
 Our disclosed AI-assisted software development, analysis and figures exceed that
 policy. We cannot truthfully answer that AI was used only for language editing.
-Obtain an explicit editorial decision about this actual use, or select a journal
-whose policy permits it. No editor has granted an exception. Author review does
+The teachers will select the journal and obtain an editorial decision about this
+actual use if they choose SPE. No editor has granted an exception. Author review does
 not erase AI use. The previous checklist missed this mandatory form; corrected
 on 28 November 2026. Keep the truthful disclosure in the manuscript.
 
@@ -19,9 +19,9 @@ https://onlinelibrary.wiley.com/pb-assets/assets/page/journal/1097024x/ag/SPE_Su
 PUBLIC DEPOSIT
 
 1. The project owner confirmed ownership and employer acceptance on 28 November
-   2026. That checklist item is complete. Select licences for original code,
-   analysis and data; no project licence has been approved. Keep upstream licences
-   separate from original work.
+   2026. That checklist item is complete. MIT is now approved and added for original
+   code and analysis scripts in both repositories. Teachers should choose the
+   separate dataset/manuscript terms; upstream licences remain separate.
 2. Review the candidates in deposit-file-inventory.json/txt. These are local files,
    not an already uploaded deposit or a permission grant. The compact analysis ZIP
    is additional; it does not replace the raw-result archives.
@@ -49,8 +49,9 @@ PUBLIC DEPOSIT
    SHA256SUMS. Use the exact measured source revisions, not current working trees.
    Include later notices/licences beside immutable measured-source snapshots.
    Do not blanket-license third-party data with the project's code licence.
-8. Verify both measured tags and final analysis revision on GitHub. Authentication
-   must be restored before local commits can be confirmed pushed. Public code
+8. Verify both measured tags and final analysis revision on GitHub. The connected
+   integration rejects writes with HTTP 403; command-line HTTPS has no credential.
+   Use authenticated Git/Rider to run scripts/publish-review-branches.sh. Public code
    visibility does not replace a licence or a persistent archival DOI.
 9. Preview metadata and file contents, obtain author approval, then publish.
    Test anonymous download and checksums. Add the released version DOI/link to
@@ -59,10 +60,9 @@ PUBLIC DEPOSIT
 AUTHOR AND JOURNAL ITEMS
 
 Author names/order, affiliations, corresponding author, contributions, ORCIDs
-as applicable, and funding/conflict declarations remain open. Employer/IP
-confirmation is complete based on the project owner’s statement.
-All authors must approve the final code/analysis/figures/text and submission.
-These items were deferred at the user's request, not certified complete.
+as applicable, and funding/conflict declarations will be completed by the teachers.
+Employer/IP clearance and owner approval to proceed are recorded. The teachers
+should finalise the named authors and the chosen journal's submission declarations.
 
 The paper explicitly lacks an application-specific practical threshold. Either
 retain the limited statistical interpretation or supply a justified budget,
@@ -143,4 +143,7 @@ https://help.zenodo.org/docs/deposit/manage-files/
 https://about.zenodo.org/policies/
 https://www.binance.com/en/about-legal/terms-testnets
 
-No account action, public deposit, external message or submission has been made.
+No Zenodo upload, public deposit, external message or submission has been made.
+Firefox login exists according to the owner, but Firefox is not exposed to this
+task's browser connection. The connected Codex browser is not logged into Zenodo.
+Repository reads work through GitHub; write attempts returned HTTP 403.

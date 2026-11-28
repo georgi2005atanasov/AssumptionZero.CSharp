@@ -1,7 +1,8 @@
 # Third-party materials
 
-This notice records identified third-party materials. It does not select a licence
-for the authors' own code or grant rights over market recordings.
+This notice records identified third-party materials. Original project code is
+MIT-licensed; see `LICENSE` and `LICENSING.md`. That grant does not license
+third-party materials or market recordings.
 
 ## Simple Binary Encoding generator
 
@@ -45,5 +46,5 @@ it also does not assert that academic redistribution is prohibited.
 ## Other dependencies and project code
 
 Package references identify other dependencies; their upstream terms continue
-to apply. The project-wide licence for original AssumptionZero code remains an
-owner decision. No project-wide licence has been granted by this notice.
+to apply. Original AssumptionZero code is MIT-licensed by owner approval on 28 November
+2026. See `LICENSE` and `LICENSING.md`; upstream terms remain separate.

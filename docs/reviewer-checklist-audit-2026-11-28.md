@@ -1,13 +1,12 @@
 # Review checklist audit — 28 November 2026
 
-The corrected campaigns and the main scientific revisions are complete. The
-paper is **not yet submission-ready**: public archiving, rights, author
-declarations and journal eligibility remain. The current mandatory SPE form
-limits AI to language editing; our disclosed use exceeds that limit (see below). The user deferred author
-details and confirmed that no project licence is approved. On 28 November 2026,
-the project owner confirmed that the work is theirs and their employer is okay
-with it. The employer/IP item is complete on that confirmation; all-author
-review remains open.
+The corrected campaigns and main scientific revisions are complete. On 28 November
+2026 the owner approved MIT for original code in both repositories and confirmed
+ownership/employer clearance and approval to proceed. Licence files are added.
+The teachers will handle journal choice and author details. Zenodo upload and
+GitHub publication are still pending: Firefox is not exposed to the connected
+browser tools, and GitHub's integration rejected repository writes with HTTP 403.
+The current SPE AI rule remains an issue for the teachers if they choose SPE.
 
 ## Measurement requirements
 
@@ -39,7 +38,7 @@ The current article is `output/windows-review-2026-11-28/AssumptionZero-revised-
 | B9 repetition | Revised attribution discussion; detailed limitations are in section 7 and the conclusion. |
 | B10 abstract | Done; median distinctions and restored command metric. Further shortened to at most 250 words during this audit. |
 | B11 counts and contribution | Done; corrected validation counts, per-session versus measured-window decisions, and C1 framed as a reproducible protocol. |
-| C AI declaration | Done before References. It truthfully includes AI-assisted analysis code and figures; the supplied proposed denial of this assistance was not copied. Multiple-author “we” retained. Author names and approval remain deferred; SPE policy compatibility is unresolved. |
+| C AI declaration | Done before References. It truthfully includes AI-assisted analysis code and figures; the supplied proposed denial of this assistance was not copied. Multiple-author “we” retained. Owner approval to proceed is recorded; teachers will finalise authorship and journal compatibility. |
 | G figures | Done; setup, percentile curves, paired intervals, post-cutoff blocks and RSS distributions. Clustering is described without an unmeasured causal explanation. |
 | G literature | 36 references; requested replacements/additions included, with corrected publication identity for the coffee paper and a separate DaCapo reference. Targeted primary-source checks retained; a full independent plagiarism or reference certification is not claimed. |
 | G table and clock details | Done; separate medians/ranges, paired labels, JSON outside application timer, Linux monotonic and platform CPU counter sources. |
@@ -55,8 +54,8 @@ scientific content. Our disclosed AI use goes beyond language editing.
 The current project therefore does not meet that declaration as written.
 Human checking or deleting the disclosure would not change its history.
 
-Before submitting to SPE, obtain an explicit editorial decision on the actual
-AI use, or choose a journal with a compatible policy. No exception or acceptance
+The teachers will select the journal. If they choose SPE, obtain an explicit
+editorial decision on the actual AI use before submitting. No exception or acceptance
 has been obtained. Complete the mandatory form only with truthful answers and
 actual author approval. The earlier audit did not identify this requirement;
 this update corrects that omission. The scientific results have not changed.
@@ -82,8 +81,10 @@ this third-party form is not repackaged as our own work.
 
 ## Publication and author actions still required
 
-1. Resolve remaining rights: a project licence for each repository,
-   and redistribution terms for included third-party schema/generated code. Third-party notices and
+1. MIT code licences are approved and added in both repositories, with scope
+   notices beside historical snapshots. Before public release, the teachers must
+   choose terms for the research dataset/manuscript and retain applicable terms
+   for included third-party schema/generated code. Third-party notices and
    the SBE generator's Apache-2.0 text are now present. They do not license the
    project or Binance data. The separate legacy generated codec input provenance
    also needs checking before that set is redistributed.
@@ -99,15 +100,16 @@ this third-party form is not repackaged as our own work.
    not the input used for these results; a matching burst profile alone cannot
    establish equal trading work or reproduce the reported measurements.
 4. Publish/verify both measured-source tags and the analysis revision on GitHub.
-   Existing HTTPS push authentication failed. Do not move the measured tags to
+   HTTPS authentication is unavailable and the connected integration rejects
+   writes with HTTP 403. Do not move the measured tags to
    later documentation commits. Archive later notices beside the immutable code.
 5. Reserve the dataset DOI in a Zenodo draft, then publish once rights and author
    metadata are settled. Insert the released version DOI in Data Availability and
    add a dataset reference; test anonymous download and checksum verification.
 6. Complete title-page authors/order/affiliations/correspondence/ORCIDs as applicable,
-   contributions, funding and conflict declarations. All authors must review the
-   code, analysis, figures and text and approve submission. These were deferred,
-   not waived, by the user.
+   contributions, funding and conflict declarations. These are assigned to the
+   teachers. The owner confirmed approval to proceed; final named authors should
+   confirm the submission declarations for the journal they choose.
 7. Finalise the cover letter: disclose overlap with the 8 October 2026 technical
    report and repository text; accurately describe AI use. Only certify paragraph-
    by-paragraph author review after it happened. Check the journal's current
