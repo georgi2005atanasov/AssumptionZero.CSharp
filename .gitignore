@@ -1,2 +1,6 @@
 appsettings.Development.json
 benchmark-results/
+
+# Local author coordination; keep these out of the public repository.
+docs/research/teacher-handoff.txt
+docs/research/submission-preparation.txt
