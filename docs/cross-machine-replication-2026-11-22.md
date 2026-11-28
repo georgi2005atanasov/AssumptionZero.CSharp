@@ -1,6 +1,6 @@
 # Windows and Mac replication — 22 November 2026
 
-The Linux fixes and measurements are documented in [the investigation report](review-corrections-2026-11-22.md). Windows and macOS execution still needs to happen on those physical machines. The code contains native CPU/memory measurements and shared nanosecond clocks for both operating systems, but a Linux test is not evidence that either native build has passed.
+These instructions cover native Windows and macOS replication. The code contains native CPU/memory measurements and shared nanosecond clocks for both operating systems; each native build and run must be validated on its destination machine.
 
 ## Get the exact inputs
 

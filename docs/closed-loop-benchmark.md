@@ -191,8 +191,8 @@ settings, host details, binary/source hashes, and the archive hash.
 ## Review corrections and fresh recordings
 
 The current closed-loop schema is version 2. See
-[the A1–A4 correction record](review-corrections-2026-11-22.md) for verification,
-measurement boundaries, GC/context-switch telemetry, and the fresh pilot results.
+[the benchmark schema](benchmark-schema.md) for measurement boundaries and
+GC/context-switch telemetry.
 Context-switch totals use Linux `getrusage(RUSAGE_SELF)`; `/proc/self/status`
 contains main-thread counters, which are retained separately alongside per-thread
 snapshots. Other platforms report unavailable context-switch telemetry explicitly.

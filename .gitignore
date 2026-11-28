@@ -1,6 +1,16 @@
 appsettings.Development.json
 benchmark-results/
 
-# Local author coordination; keep these out of the public repository.
-docs/research/teacher-handoff.txt
-docs/research/submission-preparation.txt
+# Research reports and author coordination stay local.
+docs/research/
+output/
+docs/implementation-validation.md
+docs/review-corrections-2026-11-22.md
+docs/reviewer-checklist-audit-2026-11-28.md
+docs/windows-review-analysis-2026-11-28.md
+docs/benchmark-accepted-*.md
+docs/benchmark-analysis-*.md
+docs/benchmark-audit-*.md
+docs/performance-investigation-*.md
+docs/refactoring-performance-*.md
+docs/refactoring-validation-*.md

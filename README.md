@@ -219,7 +219,6 @@ Keep `DOTNET_HOST_PATH` set as above.
 - [Benchmark setup and execution](docs/testing.md)
 - [Controlled exchange runbook](docs/closed-loop-benchmark.md)
 - [Benchmark report fields](docs/benchmark-schema.md)
-- [Recorded comparison report](docs/benchmark-accepted-2026-10-02.md)
 
 ## Licence
 
