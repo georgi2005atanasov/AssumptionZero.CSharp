@@ -1,6 +1,21 @@
 ASSUMPTIONZERO SUBMISSION PREPARATION
 28 November 2026
 
+FIRST DECISION: JOURNAL ELIGIBILITY
+
+The current SPE Submission Topic and Scope Form restricts AI to language editing.
+Our disclosed AI-assisted software development, analysis and figures exceed that
+policy. We cannot truthfully answer that AI was used only for language editing.
+Obtain an explicit editorial decision about this actual use, or select a journal
+whose policy permits it. No editor has granted an exception. Author review does
+not erase AI use. The previous checklist missed this mandatory form; corrected
+on 28 November 2026. Keep the truthful disclosure in the manuscript.
+
+The form is mandatory for Research Articles and must be uploaded under the file
+designation "Submission Topic and Scope Form". Do not sign its declarations now.
+Official form:
+https://onlinelibrary.wiley.com/pb-assets/assets/page/journal/1097024x/ag/SPE_Submission_Topic_and_Scope_Form_v3-1795422718570.docx
+
 PUBLIC DEPOSIT
 
 1. The project owner confirmed ownership and employer acceptance on 28 November
@@ -14,15 +29,17 @@ PUBLIC DEPOSIT
    historical B0, source snapshots and the final analysis bundle. Preserve original
    archives privately. Any redacted public derivatives need a change log and new
    checksums; never silently modify the original measurement evidence.
-4. Resolve the original Testnet recording's deposit/redistribution rights. The
-   64 MiB AZR input is separate from our timing/CPU/memory observations. Public
-   access to Testnet is not by itself an explicit redistribution licence.
-   The historical endpoint agrees with the author's Testnet description, but
-   the AZR format does not store the capture endpoint. Preserve that distinction.
-5. If permission is not available, describe the restriction and ask the SPE editor
-   whether the available results, source, recording tools and hash satisfy the
-   journal's exception policy. Do not claim a synthetic input reproduces these
-   observations. A new input needs its own labelled results if used as evidence.
+4. The user declines further Binance permission investigation. No contact with
+   Binance is assigned. The proposed public deposit excludes original-recording.azr
+   for now; preserve the original privately. Using Testnet does not by itself make
+   the research incorrect. No redistribution prohibition has been established,
+   but public access alone is not evidence of a redistribution licence.
+5. State the omission and the resulting inability to replay the exact campaigns
+   from the public archive. Supply the input hash, recorder tools and protocol.
+   Ask the chosen journal whether it accepts this limitation. SPE requires public
+   supporting data and any exception is editorial, not automatic. Do not call the
+   omission a confirmed legal restriction or commercial proprietary exception.
+   A replacement input cannot reproduce these observations without new evidence.
 6. Create a Zenodo draft under the appropriate author account. Enter title,
    creators in approved order, affiliations/ORCIDs, version, description, keywords,
    funding if applicable, licences and related repository/article links. Reserve
@@ -51,13 +68,44 @@ The paper explicitly lacks an application-specific practical threshold. Either
 retain the limited statistical interpretation or supply a justified budget,
 clearly identified as retrospective. Do not invent a production target.
 
-SPE initial submissions allow free format. Before final journal upload, check
-its current form and instructions, including separate figure files and required
-reference style. Separate 600 dpi TIFF exports are supplied in publication-figures, alongside
+If SPE eligibility is resolved, complete its mandatory Submission Topic and
+Scope Form accurately. Initial submissions allow free format with embedded
+figures; separate figure files are required at revision. Check current portal
+requirements. Consistent references are permitted at initial submission. Separate 600 dpi TIFF exports are supplied in publication-figures, alongside
 the existing vector assets in the analysis bundle. Add the lead-author name to
 the upload filenames if required; that name remains unconfirmed.
 
-COVER LETTER CORE DRAFT — COMPLETE AUTHOR DETAILS BEFORE SENDING
+EDITORIAL ENQUIRY DRAFT — FOR THE AUTHORS TO REVIEW AND SEND
+
+Subject: Pre-submission eligibility enquiry about AI assistance and replay input
+
+Dear Editors,
+
+We are preparing a manuscript titled "A Reproducible Performance Baseline for
+C# and Rust Trading Clients". Before submitting, we would appreciate clarification
+of its eligibility under the current Submission Topic and Scope Form.
+
+AI tools assisted the C#-to-Rust translation, code review, scientific drafting,
+and scripts for benchmark validation, statistical analysis and figure production.
+The manuscript discloses these uses. The numerical observations come from retained
+Linux and Windows measurements. We understand that section 4 currently limits AI
+to language editing, and we cannot declare that our use was limited to editing.
+Would the journal consider this work with its actual AI use fully disclosed?
+
+We also propose a public archive of shareable source, raw benchmark measurements,
+analysis and protocol materials. It would omit the original Binance Spot Testnet
+replay recording because its redistribution terms have not been established.
+We would provide its hash and recorder tools and state that exact campaign replay
+is therefore unavailable. Would this limitation be acceptable? We do not claim
+that a legal prohibition or a commercial proprietary exception has been established.
+
+Yours sincerely,
+[Corresponding author, affiliation and contact details]
+
+This draft has not been sent. Do not interpret silence as editorial approval.
+
+COVER LETTER CORE DRAFT — NOT READY TO SEND
+Resolve journal eligibility and complete author details first.
 
 Dear Editors,
 
@@ -77,7 +125,8 @@ The manuscript includes a declaration of generative AI assistance in code
 translation, review, writing, analysis scripts and figure production. The
 reported observations originate from retained experimental measurements.
 
-[Insert the published archive DOI and any confirmed data-access restriction.]
+[Insert the published archive DOI and accurately describe any omitted input.]
+[For SPE, refer to an actual editorial decision about AI use, if obtained.]
 [After actual completion, add the all-author approval and paragraph-by-paragraph
 review confirmation requested in the correction checklist.]
 [Add any journal-required originality/exclusive-submission declarations only

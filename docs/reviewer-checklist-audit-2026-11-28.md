@@ -2,7 +2,8 @@
 
 The corrected campaigns and the main scientific revisions are complete. The
 paper is **not yet submission-ready**: public archiving, rights, author
-declarations and final submission preparation remain. The user deferred author
+declarations and journal eligibility remain. The current mandatory SPE form
+limits AI to language editing; our disclosed use exceeds that limit (see below). The user deferred author
 details and confirmed that no project licence is approved. On 28 November 2026,
 the project owner confirmed that the work is theirs and their employer is okay
 with it. The employer/IP item is complete on that confirmation; all-author
@@ -38,17 +39,51 @@ The current article is `output/windows-review-2026-11-28/AssumptionZero-revised-
 | B9 repetition | Revised attribution discussion; detailed limitations are in section 7 and the conclusion. |
 | B10 abstract | Done; median distinctions and restored command metric. Further shortened to at most 250 words during this audit. |
 | B11 counts and contribution | Done; corrected validation counts, per-session versus measured-window decisions, and C1 framed as a reproducible protocol. |
-| C AI declaration | Done before References. It truthfully includes AI-assisted analysis code and figures; the supplied proposed denial of this assistance was not copied. Multiple-author “we” retained. Author names and approval remain deferred. |
+| C AI declaration | Done before References. It truthfully includes AI-assisted analysis code and figures; the supplied proposed denial of this assistance was not copied. Multiple-author “we” retained. Author names and approval remain deferred; SPE policy compatibility is unresolved. |
 | G figures | Done; setup, percentile curves, paired intervals, post-cutoff blocks and RSS distributions. Clustering is described without an unmeasured causal explanation. |
 | G literature | 36 references; requested replacements/additions included, with corrected publication identity for the coffee paper and a separate DaCapo reference. Targeted primary-source checks retained; a full independent plagiarism or reference certification is not claimed. |
 | G table and clock details | Done; separate medians/ranges, paired labels, JSON outside application timer, Linux monotonic and platform CPU counter sources. |
 | G reproducibility | Local measured-source tags and source snapshots exist; **public tag verification, archive and DOI remain pending**. |
 | D cosmetics | British spelling, acronym expansions, AssumptionZero definition, range dashes, dated campaigns, ratio-of-medians definition, obsolete caption/duplicate text removal, machine/provenance corrections, targeted bibliography metadata and focused keywords addressed. |
 
+## Journal eligibility and data availability
+
+The mandatory SPE Submission Topic and Scope Form was downloaded from the
+journal's author guidelines on 28 November 2026. Section 4 limits AI assistance
+to language editing and excludes it from software development, analysis and
+scientific content. Our disclosed AI use goes beyond language editing.
+The current project therefore does not meet that declaration as written.
+Human checking or deleting the disclosure would not change its history.
+
+Before submitting to SPE, obtain an explicit editorial decision on the actual
+AI use, or choose a journal with a compatible policy. No exception or acceptance
+has been obtained. Complete the mandatory form only with truthful answers and
+actual author approval. The earlier audit did not identify this requirement;
+this update corrects that omission. The scientific results have not changed.
+
+The user does not wish to investigate Binance redistribution permission.
+No Binance-contact task is assigned. The proposed deposit therefore excludes
+the original AZR recording for now, while preserving it privately. This is a
+proposed release choice, not a finding that redistribution is prohibited or
+that using Testnet invalidates the research. Public access alone does not
+establish a redistribution licence.
+
+Without the original input, another researcher cannot exactly replay these
+campaigns from the public deposit. Publish the shareable benchmark observations,
+analysis, protocol, recorder tools and input hash, and state this limitation.
+An editor must decide whether this meets the chosen journal's requirements;
+SPE's exception is not automatic. Do not describe a decision not to investigate
+as an established legal prohibition or a commercial proprietary restriction.
+A newly captured or synthetic stream is not the original experimental input.
+
+The official form is linked from the SPE author guidelines cited below. A local
+copy and its checksum are retained in the audit's source-guidance directory;
+this third-party form is not repackaged as our own work.
+
 ## Publication and author actions still required
 
 1. Resolve remaining rights: a project licence for each repository,
-   and redistribution terms for Binance schema/recording. Third-party notices and
+   and redistribution terms for included third-party schema/generated code. Third-party notices and
    the SBE generator's Apache-2.0 text are now present. They do not license the
    project or Binance data. The separate legacy generated codec input provenance
    also needs checking before that set is redistributed.
@@ -57,9 +92,9 @@ The current article is `output/windows-review-2026-11-28/AssumptionZero-revised-
    environment/protocol details and checksums. The compact evidence ZIP alone
    omits the large raw measurements and replay input. Exact local candidates are
    listed in `output/review-checklist-2026-11-28/deposit-file-inventory.json`.
-3. Include the original market recording only with appropriate rights. If it
-   cannot be shared, document the restriction, provide recorder/export tools and
-   the recording hash, and seek the editor's acceptance of the limitation.
+3. The proposed deposit excludes the original market recording for now, as
+   explained above. State the omission accurately, provide recorder/export tools
+   and its hash, and seek the editor's acceptance of this reproducibility limit.
    Restricted hosting also requires deposit rights. A synthetic alternative is
    not the input used for these results; a matching burst profile alone cannot
    establish equal trading work or reproduce the reported measurements.
@@ -76,7 +111,9 @@ The current article is `output/windows-review-2026-11-28/AssumptionZero-revised-
 7. Finalise the cover letter: disclose overlap with the 8 October 2026 technical
    report and repository text; accurately describe AI use. Only certify paragraph-
    by-paragraph author review after it happened. Check the journal's current
-   upload fields, reference format and separate figure requirements, then submit.
+   upload fields, reference format and separate figure requirements. Resolve the
+   AI-policy conflict and complete the mandatory Submission Topic and Scope Form
+   before any SPE submission.
 
 No new 500-pair campaign is required merely to finish these publication actions.
 Stronger claims about additive serialisation/GC/scheduling CPU costs, completed
