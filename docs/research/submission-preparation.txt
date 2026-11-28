@@ -3,8 +3,10 @@ ASSUMPTIONZERO SUBMISSION PREPARATION
 
 PUBLIC DEPOSIT
 
-1. Settle ownership and licensing of original code, analysis and data. No project
-   licence has been approved. Keep upstream licences separate from original work.
+1. The project owner confirmed ownership and employer acceptance on 28 November
+   2026. That checklist item is complete. Select licences for original code,
+   analysis and data; no project licence has been approved. Keep upstream licences
+   separate from original work.
 2. Review the candidates in deposit-file-inventory.json/txt. These are local files,
    not an already uploaded deposit or a permission grant. The compact analysis ZIP
    is additional; it does not replace the raw-result archives.
@@ -40,7 +42,8 @@ PUBLIC DEPOSIT
 AUTHOR AND JOURNAL ITEMS
 
 Author names/order, affiliations, corresponding author, contributions, ORCIDs
-as applicable, funding/conflict declarations and employer/IP review remain open.
+as applicable, and funding/conflict declarations remain open. Employer/IP
+confirmation is complete based on the project owner’s statement.
 All authors must approve the final code/analysis/figures/text and submission.
 These items were deferred at the user's request, not certified complete.
 

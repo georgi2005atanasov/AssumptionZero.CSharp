@@ -3,8 +3,10 @@
 The corrected campaigns and the main scientific revisions are complete. The
 paper is **not yet submission-ready**: public archiving, rights, author
 declarations and final submission preparation remain. The user deferred author
-details and confirmed that no project licence is approved. Neither response
-certifies employer/IP clearance or all-author review.
+details and confirmed that no project licence is approved. On 28 November 2026,
+the project owner confirmed that the work is theirs and their employer is okay
+with it. The employer/IP item is complete on that confirmation; all-author
+review remains open.
 
 ## Measurement requirements
 
@@ -45,7 +47,7 @@ The current article is `output/windows-review-2026-11-28/AssumptionZero-revised-
 
 ## Publication and author actions still required
 
-1. Resolve rights: employer/IP confirmation, a project licence for each repository,
+1. Resolve remaining rights: a project licence for each repository,
    and redistribution terms for Binance schema/recording. Third-party notices and
    the SBE generator's Apache-2.0 text are now present. They do not license the
    project or Binance data. The separate legacy generated codec input provenance
