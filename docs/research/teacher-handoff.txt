@@ -74,18 +74,21 @@ has a separate login. No Zenodo record URL or DOI has been created.
 GITHUB FILES AND STATUS
 
 MIT LICENSE, LICENSING.md, README links and notices are added to both projects.
-Measured-source tags remain unchanged. Changes are committed locally. GitHub
-account/repository reads work, but write calls returned HTTP 403 (Resource not
-accessible by integration). Command-line HTTPS also has no credential.
+Measured-source tags remain unchanged. Both review branches were subsequently
+observed on GitHub. Their full histories have now been fast-forwarded into local
+master, and the local review branches removed. GitHub master and remote review
+branch cleanup are still pending: integration writes return HTTP 403, and
+command-line HTTPS has no credential in this task.
 
 After enabling Git authentication in the local terminal or Rider, run:
 
 cd /home/sparrow/RiderProjects/AssumptionZero
 bash scripts/publish-review-branches.sh
 
-This publishes codex/review-measurements and the existing measurement tag in
-both repositories without force and checks the remote identifiers. It does not
-merge into master. The revised code/docs will be on the review branch; merging
-that branch later makes the licence visible on the default repository page.
+This publishes master and the unchanged measurement tag in both repositories.
+It deletes the remote review branch only if all its commits are in local master;
+an atomic update and deletion lease protect against concurrent changes. It checks
+the remote identifiers afterwards. It never force-updates master. After success,
+master is the only branch and the licence is visible on the default branch.
 
 Nothing has been submitted to a journal or sent to the teachers automatically.

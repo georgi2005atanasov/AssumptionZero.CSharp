@@ -49,9 +49,11 @@ PUBLIC DEPOSIT
    SHA256SUMS. Use the exact measured source revisions, not current working trees.
    Include later notices/licences beside immutable measured-source snapshots.
    Do not blanket-license third-party data with the project's code licence.
-8. Verify both measured tags and final analysis revision on GitHub. The connected
-   integration rejects writes with HTTP 403; command-line HTTPS has no credential.
-   Use authenticated Git/Rider to run scripts/publish-review-branches.sh. Public code
+8. The review commits were subsequently verified on GitHub. Both local histories
+   are now merged into master; only master remains locally. Publish master and
+   the unchanged measured tags, then remove the merged remote review branches.
+   The integration still rejects writes with HTTP 403; use authenticated Git/Rider
+   to run scripts/publish-review-branches.sh. It checks ancestry before cleanup. Public code
    visibility does not replace a licence or a persistent archival DOI.
 9. Preview metadata and file contents, obtain author approval, then publish.
    Test anonymous download and checksums. Add the released version DOI/link to
@@ -146,4 +148,5 @@ https://www.binance.com/en/about-legal/terms-testnets
 No Zenodo upload, public deposit, external message or submission has been made.
 Firefox login exists according to the owner, but Firefox is not exposed to this
 task's browser connection. The connected Codex browser is not logged into Zenodo.
-Repository reads work through GitHub; write attempts returned HTTP 403.
+Repository reads confirm the review branches exist on GitHub. Master publication
+and remote review-branch cleanup remain pending; integration writes return HTTP 403.
