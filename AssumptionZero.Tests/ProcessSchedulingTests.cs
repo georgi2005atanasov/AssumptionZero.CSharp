@@ -7,6 +7,17 @@ namespace AssumptionZero.Tests;
 public class ProcessSchedulingTests
 {
     [TestMethod]
+    public void TaskStatHandlesParenthesesAndSpacesInThreadName()
+    {
+        var fields = Enumerable.Range(3, 50).Select(n => n.ToString()).ToArray();
+        fields[0] = "S";
+        var parsed = ProcessScheduling.ParseStat("321 (worker (pool) 7) " + string.Join(' ', fields));
+        Assert.AreEqual("worker (pool) 7", parsed.Name);
+        Assert.AreEqual(14L, parsed.User);
+        Assert.AreEqual(15L, parsed.System);
+        Assert.AreEqual(22L, parsed.Started);
+    }
+    [TestMethod]
     public void ParsesMainThreadStatusWithoutConfusingVoluntaryAndInvoluntary()
     {
         var parsed = ProcessScheduling.ParseStatus("Name:\ttest\nThreads:\t7\nvoluntary_ctxt_switches:\t123\nnonvoluntary_ctxt_switches:\t45\n");
@@ -28,5 +39,7 @@ public class ProcessSchedulingTests
         Assert.IsTrue(after.Involuntary >= before.Involuntary);
         Assert.IsTrue(after.OsThreads > 0);
         Assert.IsTrue(after.CaptureEndNs >= after.CaptureStartNs);
+        Assert.IsTrue(after.ClockTicksPerSecond > 0);
+        Assert.IsTrue(after.Threads.All(t => t.UserTicks >= 0 && t.SystemTicks >= 0 && t.StartTimeTicks > 0));
     }
 }

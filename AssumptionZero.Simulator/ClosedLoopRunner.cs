@@ -12,7 +12,7 @@ public static class ClosedLoopRunner
         var o = new Dictionary<string, string>();
         for (int i = 0; i < args.Length; i++)
         { if (!args[i].StartsWith("--") || i + 1 == args.Length || !o.TryAdd(args[i], args[++i])) throw new ArgumentException("Options must be unique --name value pairs."); }
-        string[] known = ["--max-messages", "--repetitions", "--target-duration-seconds", "--rust-root", "--out", "--recording", "--recording-file", "--csharp-app", "--rust-app", "--language", "--scenario", "--app-cpus", "--check-only", "--threadpool-spin-limit", "--baseline-repetitions"];
+        string[] known = ["--max-messages", "--repetitions", "--target-duration-seconds", "--rust-root", "--out", "--recording", "--recording-file", "--csharp-app", "--rust-app", "--language", "--scenario", "--app-cpus", "--check-only", "--threadpool-spin-limit", "--baseline-repetitions", "--first-language", "--client-wrapper"];
         if (o.Keys.Except(known).Any()) throw new ArgumentException("Unknown option: " + o.Keys.Except(known).First());
         if (o.TryGetValue("--scenario", out var scenario) && scenario is not ("mixed" or "rest")) throw new ArgumentException("Scenario must be mixed or rest.");
         if (o.TryGetValue("--check-only", out var check) && check is not ("true" or "false")) throw new ArgumentException("check-only must be true or false.");
@@ -38,6 +38,8 @@ public static class ClosedLoopRunner
         string rust = Get("--rust-app", Path.Combine(rustRoot, "target/release/assumption-zero" + (OperatingSystem.IsWindows() ? ".exe" : "")));
         var languages = Get("--language", "both") == "both" ? new[] { "CSharp", "Rust" } : new[] { Get("--language", "CSharp") };
         if (languages.Any(l => l is not ("CSharp" or "Rust"))) throw new ArgumentException("Language must be CSharp, Rust, or both.");
+        if (Get("--first-language", "CSharp") is not ("CSharp" or "Rust")) throw new ArgumentException("first-language must be CSharp or Rust.");
+        if (languages.Length == 2 && Get("--first-language", "CSharp") == "Rust") Array.Reverse(languages);
         var artifacts = new List<object>(); var measuredRuns = new Dictionary<(string, string), JsonElement>(); string? referenceTrace = null, referenceState = null;
         async Task<JsonElement> Once(string language, string mode, string label)
         {
@@ -47,12 +49,19 @@ public static class ClosedLoopRunner
             string dotnet = Environment.GetEnvironmentVariable("DOTNET_HOST_PATH") ?? "dotnet";
             var cmd = language == "CSharp" ? new List<string> { dotnet, csharp } : new List<string> { rust };
             if (o.TryGetValue("--app-cpus", out var cpus)) cmd.InsertRange(0, new[] { "taskset", "--cpu-list", cpus });
+            if (o.TryGetValue("--client-wrapper", out var wrapper)) cmd.Insert(0, wrapper);
             var info = new ProcessStartInfo(cmd[0]) { RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false }; foreach (var a in cmd.Skip(1)) info.ArgumentList.Add(a);
             // The CLI is decimal; .NET's COMPlus/DOTNET numeric switches use hex.
             if (language == "CSharp" && spinLimit is not null)
                 info.Environment["DOTNET_ThreadPool_UnfairSemaphoreSpinLimit"] = int.Parse(spinLimit).ToString("x", System.Globalization.CultureInfo.InvariantCulture);
             info.Environment["SIM_MEASURE"] = label.StartsWith("baseline-") || mode == "deterministic" ? "false" : "true";
             info.Environment["EXECUTION_MODE"] = "SimulatedExchange"; info.Environment["SIM_EXCHANGE_URL"] = url; info.Environment["SIM_OUTPUT"] = file;
+            info.Environment["AZ_CLIENT_LANGUAGE"] = language;
+            await File.WriteAllTextAsync(file + ".launch.json", JsonSerializer.Serialize(new {
+                command = cmd, language, mode, label, utc = DateTime.UtcNow,
+                environment = info.Environment.Where(p => p.Key.StartsWith("SIM_") || p.Key.StartsWith("AZ_") ||
+                    p.Key.StartsWith("DOTNET_") || p.Key.StartsWith("COMPlus_")).ToDictionary(p => p.Key, p => p.Value)
+            }, Json), ct);
             using var child = new Process { StartInfo = info }; child.Start(); var stdout = child.StandardOutput.ReadToEndAsync(ct); var stderr = child.StandardError.ReadToEndAsync(ct);
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct); timeout.CancelAfter(TimeSpan.FromSeconds(mode == "deterministic" ? Math.Max(180, recording.Messages.Count / 100.0) : seconds * 3 + 60));
             try
@@ -116,6 +125,7 @@ public static class ClosedLoopRunner
             warmup_messages = count / 10,
             baseline_repetitions = baselineReps,
             requested_threadpool_spin_limit = spinLimit,
+            first_language = languages[0],
             client_affinity = o.GetValueOrDefault("--app-cpus"),
             simulator_sha256 = Hash(File.ReadAllBytes(typeof(ClosedLoopRunner).Assembly.Location)),
             simulator_revision = Environment.GetEnvironmentVariable("SIM_SOURCE_REVISION"),

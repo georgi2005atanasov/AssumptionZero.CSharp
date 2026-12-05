@@ -1,5 +1,7 @@
 appsettings.Development.json
 benchmark-results/
+scripts/*TraceAudit/bin/
+scripts/*TraceAudit/obj/
 
 # Research reports and author coordination stay local.
 docs/research/
