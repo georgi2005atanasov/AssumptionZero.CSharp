@@ -52,7 +52,7 @@ internal sealed class ClosedLoopClientSession
     private int processingCapacity, eventCapacity;
     private long drainDuration, drainCpu;
     private bool classify;
-    private object runtimeStart = null!, runtimeEnd = null!;
+    private RuntimeSnapshot runtimeStart = null!, runtimeEnd = null!;
     private List<FrameWork> frameClasses = null!;
     private List<ReportWork> reportClasses = null!;
     private string gcModeStart = "", gcModeEnd = "";
@@ -71,7 +71,8 @@ internal sealed class ClosedLoopClientSession
         InitializeTradingState();
         InitializeQueues();
         InitializeMeasurements();
-        using var listener = gcListener = measure ? new GcPauseListener() : null;
+        using var listener = gcListener = measure && Environment.GetEnvironmentVariable("SIM_GC_EVENTS") != "false"
+            ? new GcPauseListener() : null;
         using var sessionWake = wake = new SemaphoreSlim(0);
         using var writerWake = sendWake = new SemaphoreSlim(0);
         flushed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -509,30 +510,29 @@ internal sealed class ClosedLoopClientSession
         // Runtime events are delivered asynchronously. This grace period is outside
         // the measured interval and RSS snapshot; raw counts disclose completeness.
         if (gcListener is not null) await Task.Delay(200, cancellationToken);
-        object report = CreateReport(cpu, rss);
+        ClosedLoopReport report = CreateReport(cpu, rss);
         if (measure)
         {
             await WriteSamples(output);
         }
 
-        await File.WriteAllTextAsync(output, JsonSerializer.Serialize(report, Json), cancellationToken);
+        await File.WriteAllTextAsync(output, JsonSerializer.Serialize(report, ClosedLoopJsonContext.Default.ClosedLoopReport), cancellationToken);
     }
 
     // Keep the wire schema together and preserve the order of the measurement reads.
 
-    private object CreateReport(long cpu, long rss) => new
+    private ClosedLoopReport CreateReport(long cpu, long rss) => new()
     {
         schema_version = 3,
         classification_enabled = classify,
         process_id = Environment.ProcessId,
-        measurement_window = new { start_monotonic_ns = measuredStart, end_monotonic_ns = measuredEnd,
-            start_utc_ticks = startUtc, end_utc_ticks = endUtc },
-        runtime_evidence = new { start = runtimeStart, end = runtimeEnd },
+        measurement_window = new(measuredStart, measuredEnd, startUtc, endUtc),
+        runtime_evidence = new(runtimeStart, runtimeEnd),
         instrumented = measure,
         language = "CSharp",
         mode = manifest.Mode,
         completed = true,
-        frames,
+        frames = frames,
         commands = trader.Commands,
         reports = trader.Reports,
         decisions = trader.Decisions,
@@ -545,24 +545,23 @@ internal sealed class ClosedLoopClientSession
         drain_work = trader.Work() - workEnd,
         total_work = trader.Work(),
         work_scope = "client commands created and unique reports applied after warmup through end marker; drain excluded",
-        scheduling = new { start = scheduleStart, end = scheduleEnd,
-            voluntary = scheduleEnd.Voluntary - scheduleStart.Voluntary,
-            involuntary = scheduleEnd.Involuntary - scheduleStart.Involuntary,
-            main_thread_voluntary = scheduleEnd.MainThreadVoluntary - scheduleStart.MainThreadVoluntary,
-            main_thread_involuntary = scheduleEnd.MainThreadInvoluntary - scheduleStart.MainThreadInvoluntary,
-            scope = "process-wide getrusage deltas; /proc status is main-thread-only; per-thread snapshots are non-atomic" },
-        runtime = new { server_gc = GCSettings.IsServerGC, latency_mode_start = gcModeStart,
-            latency_mode_end = gcModeEnd, processor_count = Environment.ProcessorCount,
-            framework = System.Runtime.InteropServices.RuntimeInformation.FrameworkDescription,
-            threadpool_spin_limit = Environment.GetEnvironmentVariable("DOTNET_ThreadPool_UnfairSemaphoreSpinLimit") ?? Environment.GetEnvironmentVariable("COMPlus_ThreadPool_UnfairSemaphoreSpinLimit"),
-            tcp_nodelay = "enabled by SocketsHttpHandler default; verified with strace on .NET 10.0.12 Linux" },
+        scheduling = new(scheduleStart, scheduleEnd,
+            scheduleEnd.Voluntary - scheduleStart.Voluntary,
+            scheduleEnd.Involuntary - scheduleStart.Involuntary,
+            scheduleEnd.MainThreadVoluntary - scheduleStart.MainThreadVoluntary,
+            scheduleEnd.MainThreadInvoluntary - scheduleStart.MainThreadInvoluntary,
+            "process-wide getrusage deltas; /proc status is main-thread-only; per-thread snapshots are non-atomic"),
+        runtime = new(GCSettings.IsServerGC, gcModeStart, gcModeEnd, Environment.ProcessorCount,
+            System.Runtime.InteropServices.RuntimeInformation.FrameworkDescription,
+            Environment.GetEnvironmentVariable("DOTNET_ThreadPool_UnfairSemaphoreSpinLimit") ?? Environment.GetEnvironmentVariable("COMPlus_ThreadPool_UnfairSemaphoreSpinLimit"),
+            "SocketsHttpHandler default; previously traced on .NET JIT 10.0.12 Linux; AOT socket options not independently traced"),
         gc = GcReport(),
-        sample_buffers = new { frame_capacity = processingCapacity, event_capacity = eventCapacity,
-            growth_detected = processing.Capacity != processingCapacity || processingStarts.Capacity != processingCapacity ||
+        sample_buffers = new(processingCapacity, eventCapacity,
+            processing.Capacity != processingCapacity || processingStarts.Capacity != processingCapacity ||
                 reportApply.Capacity != eventCapacity || reportStarts.Capacity != eventCapacity ||
                 sendToApply.Capacity != eventCapacity || deliveryStarts.Capacity != eventCapacity ||
                 trader.ResponseTimes.Capacity != eventCapacity || trader.ResponseStarts.Capacity != eventCapacity ||
-                (classify && (frameClasses.Capacity != processingCapacity || reportClasses.Capacity != eventCapacity)) },
+                (classify && (frameClasses.Capacity != processingCapacity || reportClasses.Capacity != eventCapacity))),
         resident_bytes = rss,
         memory_snapshot_phase = "after_drain_before_report",
         allocated_bytes = allocatedEnd - allocatedStart,
@@ -576,30 +575,23 @@ internal sealed class ClosedLoopClientSession
         report_application_ns = Summary(reportApply),
         command_creation_to_response_apply_ns = Summary(trader.ResponseTimes),
         report_delivery_and_apply_ns = Summary(sendToApply),
-        queue_high_water = new
-        {
-            market = marketHighWater,
-            reports = reportHighWater,
-            outbound = outboundHighWater
-        },
-        readiness = runtimes.Select((runtime, index) => new { symbol = runtime.Instrument.Symbol,
-            ready = readiness[index, 0], book_unready = readiness[index, 1], warming = readiness[index, 2],
-            signal_fault = readiness[index, 3] }).ToArray()
+        queue_high_water = new(marketHighWater, reportHighWater, outboundHighWater),
+        readiness = runtimes.Select((runtime, index) => new ReadinessReport(runtime.Instrument.Symbol,
+            readiness[index, 0], readiness[index, 1], readiness[index, 2], readiness[index, 3])).ToArray()
     };
 
-    private object GcReport()
+    private GcReportData GcReport()
     {
         var pauses = gcListener?.Pauses.Where(p => p.EndUtcTicks >= startUtc && p.StartUtcTicks <= endUtc).ToArray() ?? [];
         long Duration(GcPause p) => Math.Max(0, Math.Min(p.EndUtcTicks, endUtc) - Math.Max(p.StartUtcTicks, startUtc)) * 100;
-        return new { total_pause_ns = (pauseEnd - pauseStart) * 100, event_listener_enabled = gcListener is not null,
-            dropped_pauses = gcListener?.DroppedPauses, measurement_start_utc_ticks = startUtc, measurement_end_utc_ticks = endUtc,
-            measurement_start_monotonic_ns = measuredStart, measurement_end_monotonic_ns = measuredEnd,
-            event_delivery_grace_ms = 200, recorded_pause_count = pauses.Length,
-            by_generation = pauses.GroupBy(p => p.Generation).Select(g => new { generation = g.Key,
-                pauses = Summary(g.Select(Duration).ToList()), total_pause_ns = g.Sum(Duration) }).ToArray(),
-            pauses = pauses.Select(p => new { p.StartUtcTicks, p.EndUtcTicks, p.Reason, p.Generation, p.Collection,
-                overlap_ns = Duration(p) }).ToArray(),
-            scope = "GC suspend-to-restart intervals clipped to UTC measurement bounds; unknown generation remains null; runtime total pause is separate" };
+        return new((pauseEnd - pauseStart) * 100, gcListener is not null,
+            gcListener?.DroppedPauses, startUtc, endUtc, measuredStart, measuredEnd,
+            200, pauses.Length,
+            pauses.GroupBy(p => p.Generation).Select(g => new GenerationPauses(g.Key,
+                Summary(g.Select(Duration).ToList()), g.Sum(Duration))).ToArray(),
+            pauses.Select(p => new PauseInterval(p.StartUtcTicks, p.EndUtcTicks, p.Reason, p.Generation, p.Collection,
+                Duration(p))).ToArray(),
+            "GC suspend-to-restart intervals clipped to UTC measurement bounds; unknown generation remains null; runtime total pause is separate");
     }
 
     private async Task WriteSamples(string output)
@@ -638,18 +630,11 @@ internal sealed class ClosedLoopClientSession
         }
     }
 
-    private static object Summary(List<long> samples)
+    private static SampleSummary Summary(List<long> samples)
     {
         samples = samples.Order().ToList();
-        return new
-        {
-            count = samples.Count,
-            p50 = Percentile(samples, .5),
-            p90 = Percentile(samples, .9),
-            p99 = Percentile(samples, .99),
-            p999 = Percentile(samples, .999),
-            maximum = samples.Count == 0 ? 0 : samples[^1]
-        };
+        return new(samples.Count, Percentile(samples, .5), Percentile(samples, .9),
+            Percentile(samples, .99), Percentile(samples, .999), samples.Count == 0 ? 0 : samples[^1]);
     }
 
     private static long Percentile(List<long> sortedSamples, double quantile) =>

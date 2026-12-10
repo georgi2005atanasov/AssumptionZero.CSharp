@@ -14,6 +14,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AssumptionZero.Shared", "As
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AssumptionZero.Tests", "AssumptionZero.Tests\AssumptionZero.Tests.csproj", "{6D9D3A32-69FC-4FF5-A532-1316CB34CD6F}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AssumptionZero.NativeBench", "AssumptionZero.NativeBench\AssumptionZero.NativeBench.csproj", "{10CE5A3F-FC03-442E-9A45-4729FCB508BE}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -48,5 +50,12 @@ Global
 		{6D9D3A32-69FC-4FF5-A532-1316CB34CD6F}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{6D9D3A32-69FC-4FF5-A532-1316CB34CD6F}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{6D9D3A32-69FC-4FF5-A532-1316CB34CD6F}.Release|Any CPU.Build.0 = Release|Any CPU
+		{10CE5A3F-FC03-442E-9A45-4729FCB508BE}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{10CE5A3F-FC03-442E-9A45-4729FCB508BE}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{10CE5A3F-FC03-442E-9A45-4729FCB508BE}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{10CE5A3F-FC03-442E-9A45-4729FCB508BE}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
 	EndGlobalSection
 EndGlobal

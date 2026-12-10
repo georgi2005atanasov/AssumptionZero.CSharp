@@ -1,0 +1,14 @@
+{
+  ".gitattributes": "8e9c347675087d21dc7c638d068be601ee52328e4feb5408f5f4b0b05b28fd61",
+  "AssumptionZero-extended-NativeAOT.docx": "469752a3230186ec7b0e618969fa9d269f87f8f2831846b0f096c584beb582df",
+  "README.md": "3b7fc199f07d0ee5c12ae7fd2038e1b90688ec1f7d56254df4757734b57a8b36",
+  "aot-resources.png": "2baa56134561c3dd5b3feb852791bb3ca24991863b3aa676928e7bae96a4532a",
+  "audit.json": "9a36d537f024c6e8bc65ec9e784e5da901b7d2fa2439a2c42cbcc6586fb63dbd",
+  "document-counts.json": "ac77e84088b2baef7a9f037ff77d5248febba1d761f6f308b8913093a0ad96c1",
+  "final-qa.json": "d48786b4304850ade27c4152de1f2940fc7c61071c5dbe7a5312e96a20284b0c",
+  "publication-analysis.json": "f20e39e47d13fe82a636fd2b1d090250b40c2c4accd6ee8b44a892155a5f30dc",
+  "requirements.txt": "6979eeaed30ec7f45ff725f33240136e49c396fdf8a5ef12964fb2960c8a5d1e",
+  "response-window-sensitivity.json": "bb60298bdf11c3fef56cae950c661a9a57d5dd3919250ab309eb041fc61e8689",
+  "run-summary.csv": "f2aae26a8328f11a3bb02c037c07b5c5ef8c20c1a47d736a5d471d260a483c4c",
+  "stage-audit.jsonl": "33af9ef04c2195e09eebfb91a8bc3a7d6aebacaab9b9d1110265c76c36eb223e"
+}

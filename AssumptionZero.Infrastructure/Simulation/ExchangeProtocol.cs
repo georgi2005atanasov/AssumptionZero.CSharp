@@ -20,7 +20,7 @@ public static class ExchangeProtocol
 
     public static async Task Send(WebSocket socket, ExchangePacket packet,
         CancellationToken ct) => await socket.SendAsync(JsonSerializer.SerializeToUtf8Bytes(packet,
-        Json).AsMemory(), WebSocketMessageType.Text, true, ct);
+        ExchangeJsonContext.Default.ExchangePacket).AsMemory(), WebSocketMessageType.Text, true, ct);
 
     public static async Task<byte[]?> Receive(WebSocket socket, CancellationToken ct, byte[]? scratch = null)
     {
@@ -46,6 +46,6 @@ public static class ExchangeProtocol
         return buffer.ToArray();
     }
 
-    public static ExchangePacket Packet(byte[] data) => JsonSerializer.Deserialize<ExchangePacket>(data,
-        Json) ?? throw new InvalidDataException("Empty exchange packet.");
+    public static ExchangePacket Packet(byte[] data) => JsonSerializer.Deserialize(data,
+        ExchangeJsonContext.Default.ExchangePacket) ?? throw new InvalidDataException("Empty exchange packet.");
 }

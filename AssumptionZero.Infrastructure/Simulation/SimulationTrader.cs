@@ -284,25 +284,16 @@ public sealed class SimulationTrader(AccountRiskLedger ledger, IInstrumentRuntim
         }
     }
 
-    public object Snapshot() => new
-    {
-        balances = ledger.Assets.Select((asset, index) => new { asset, free = Money(ledger.RawFree(index)),
-            locked = Money(ledger.Locked(index)), reserved = Money(ledger.Reserved(index)) }).ToArray(),
-        pending = ledger.PendingCount,
-        instruments = runtimes.Select(SnapshotInstrument).ToArray()
-    };
+    public TradingSnapshot Snapshot() => new(
+        ledger.Assets.Select((asset, index) => new BalanceSnapshot(asset, Money(ledger.RawFree(index)),
+            Money(ledger.Locked(index)), Money(ledger.Reserved(index)))).ToArray(),
+        ledger.PendingCount,
+        runtimes.Select(SnapshotInstrument).ToArray());
 
-    private static object SnapshotInstrument(IInstrumentRuntime runtime) => new
-    {
-        symbol = runtime.Instrument.Symbol,
-        inventory = runtime.Inventory.CurrentQuantity,
-        bid = SnapshotOrder(runtime.WorkingOrders.BidOrder),
-        ask = SnapshotOrder(runtime.WorkingOrders.AskOrder),
-        ready = runtime.Ready,
-        book = runtime.OrderBook.IsSynchronized,
-        warm = runtime.SignalMemory.Warm,
-        faulted = runtime.SignalMemory.Faulted
-    };
+    private static InstrumentSnapshot SnapshotInstrument(IInstrumentRuntime runtime) => new(
+        runtime.Instrument.Symbol, runtime.Inventory.CurrentQuantity,
+        SnapshotOrder(runtime.WorkingOrders.BidOrder), SnapshotOrder(runtime.WorkingOrders.AskOrder),
+        runtime.Ready, runtime.OrderBook.IsSynchronized, runtime.SignalMemory.Warm, runtime.SignalMemory.Faulted);
 
     private static long[] SnapshotOrder(WorkingOrder order) => [order.OrderId, order.PriceTicks, order.Quantity,
         order.FilledQuantity, (int)order.Status, order.IsActive ? 1 : 0];

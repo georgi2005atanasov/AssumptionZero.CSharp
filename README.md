@@ -154,6 +154,11 @@ tests. Set `PG_TEST_CONNECTION` separately to enable database tests outside Dock
 
 ## Run cross-language tests
 
+For the matched-source JIT/Native AOT experiment, its completed 1,250-run
+campaign, and reproduction commands, see [Native AOT comparison](docs/native-aot.md).
+The campaign's [published analysis files](research/native-aot-2026-12-10/README.md)
+include the extended manuscript and the exact tabulated results.
+
 Install Rust through rustup, then build the Rust application. Set `RUST_ROOT` to
 an absolute checkout path of your choice; commands here run from the C# root.
 

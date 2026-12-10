@@ -16,6 +16,23 @@ public class SimulatedExchangeTests
     private static decimal Locked(SimulatedExchange x, int i) => Money(x.Snapshot()[i].Locked);
 
     [TestMethod]
+    public void GeneratedJsonPreservesExistingWireFormatAndRoundTrips()
+    {
+        var exchange = new SimulatedExchange(Manifest());
+        ExchangePacket[] packets = [new("hello", Manifest: Manifest()), new("finish"),
+            new("commands", 7, Commands: [Place(1)]),
+            new("events", Events: exchange.Commands([Place(2)], 0).ToArray())];
+        foreach (var packet in packets)
+        {
+            string original = System.Text.Json.JsonSerializer.Serialize(packet, Json);
+            byte[] generated = System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(packet,
+                ExchangeJsonContext.Default.ExchangePacket);
+            Assert.AreEqual(original, System.Text.Encoding.UTF8.GetString(generated));
+            Assert.AreEqual(original, System.Text.Json.JsonSerializer.Serialize(Packet(generated), Json));
+        }
+    }
+
+    [TestMethod]
     public void BuyAndSellFeesConserveAssetsAndReleaseAllHolds()
     {
         var x = new SimulatedExchange(Manifest());

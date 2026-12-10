@@ -1,0 +1,2 @@
+# Preserve the CSV bytes emitted by Python's csv writer and audited in SHA256SUMS.
+*.csv -text whitespace=cr-at-eol

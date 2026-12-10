@@ -1,0 +1,26 @@
+{
+  "passed": true,
+  "campaign": "/home/sparrow/RiderProjects/AssumptionZero/benchmark-results/aot-full-20261207T214732Z",
+  "campaign_manifest_sha256": "1d095a70b5bcfc98b4476eb50cd334cee66a4fa216cd259af7e7649b48dbc4d4",
+  "root_files_verified": 2510,
+  "kit_files_verified": 573,
+  "stages": 1253,
+  "timed_runs": 1250,
+  "deterministic_runs": 6,
+  "raw_streams": 1250,
+  "timing_summary_checks": 5000,
+  "total_timing_samples": 849188555,
+  "first_responses_excluded_at_end": 61,
+  "host": {
+    "observations": 8212,
+    "stable_boot_and_cpu_policy": true,
+    "ac_present": true,
+    "temperature_c_min": 25.0,
+    "temperature_c_max": 70.0,
+    "load1_max": 4.47,
+    "start_utc": "2026-12-07T21:47:32.534477+00:00",
+    "end_utc": "2026-12-09T21:19:17.966637+00:00"
+  },
+  "elapsed_seconds": 152.1844347830629,
+  "limits": "Ledger reconciliation was enforced by the retained coordinator and its success logs; final exchange balances were not separately exported. Host sampling cannot exclude intervening events."
+}

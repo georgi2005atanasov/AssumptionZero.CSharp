@@ -1,0 +1,15 @@
+{
+  "affected_runs": 58,
+  "excluded_first_responses": 61,
+  "maximum_upward_shift_in_run_p99_ns": 912,
+  "paired_median_bounds_us": {
+    "default": [
+      19.787,
+      19.797
+    ],
+    "zero": [
+      9.648,
+      9.859
+    ]
+  }
+}

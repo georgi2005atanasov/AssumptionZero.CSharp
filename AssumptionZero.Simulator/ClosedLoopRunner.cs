@@ -12,7 +12,7 @@ public static class ClosedLoopRunner
         var o = new Dictionary<string, string>();
         for (int i = 0; i < args.Length; i++)
         { if (!args[i].StartsWith("--") || i + 1 == args.Length || !o.TryAdd(args[i], args[++i])) throw new ArgumentException("Options must be unique --name value pairs."); }
-        string[] known = ["--max-messages", "--repetitions", "--target-duration-seconds", "--rust-root", "--out", "--recording", "--recording-file", "--csharp-app", "--rust-app", "--language", "--scenario", "--app-cpus", "--check-only", "--threadpool-spin-limit", "--baseline-repetitions", "--first-language", "--client-wrapper"];
+        string[] known = ["--max-messages", "--repetitions", "--target-duration-seconds", "--rust-root", "--out", "--recording", "--recording-file", "--csharp-app", "--rust-app", "--language", "--scenario", "--app-cpus", "--check-only", "--threadpool-spin-limit", "--baseline-repetitions", "--first-language", "--client-wrapper", "--validation-repetitions"];
         if (o.Keys.Except(known).Any()) throw new ArgumentException("Unknown option: " + o.Keys.Except(known).First());
         if (o.TryGetValue("--scenario", out var scenario) && scenario is not ("mixed" or "rest")) throw new ArgumentException("Scenario must be mixed or rest.");
         if (o.TryGetValue("--check-only", out var check) && check is not ("true" or "false")) throw new ArgumentException("check-only must be true or false.");
@@ -22,6 +22,9 @@ public static class ClosedLoopRunner
         string Get(string k, string value) => o.GetValueOrDefault(k, value);
         int count = int.Parse(Get("--max-messages", "500000")), reps = int.Parse(Get("--repetitions", "5")); double seconds = double.Parse(Get("--target-duration-seconds", "600"), System.Globalization.CultureInfo.InvariantCulture);
         int baselineReps = int.Parse(Get("--baseline-repetitions", "5"));
+        int validationReps = int.Parse(Get("--validation-repetitions", "2"));
+        if (validationReps is < 0 or > 2 || (Get("--check-only", "false") == "true" && validationReps == 0))
+            throw new ArgumentException("validation-repetitions must be 0, 1 or 2; check-only requires validation.");
         if (baselineReps < 0 || count < 100 || reps < 1 || seconds <= 0 || !double.IsFinite(seconds)) throw new ArgumentException("Invalid workload parameters.");
         string root = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../.."));
         string rustRoot = Get("--rust-root", Environment.GetEnvironmentVariable("RUST_ROOT") ?? Path.GetFullPath(Path.Combine(root, "../assumption-zero")));
@@ -47,7 +50,10 @@ public static class ClosedLoopRunner
             var session = new ClosedLoopSession(recording, manifest, seconds); await using var app = session.Create(); await app.StartAsync(ct);
             string url = app.Urls.Single().Replace("http://", "ws://"), file = Path.Combine(output, $"{label}-{language}.json");
             string dotnet = Environment.GetEnvironmentVariable("DOTNET_HOST_PATH") ?? "dotnet";
-            var cmd = language == "CSharp" ? new List<string> { dotnet, csharp } : new List<string> { rust };
+            var cmd = language == "CSharp"
+                ? (Path.GetExtension(csharp).Equals(".dll", StringComparison.OrdinalIgnoreCase)
+                    ? new List<string> { dotnet, csharp } : new List<string> { csharp })
+                : new List<string> { rust };
             if (o.TryGetValue("--app-cpus", out var cpus)) cmd.InsertRange(0, new[] { "taskset", "--cpu-list", cpus });
             if (o.TryGetValue("--client-wrapper", out var wrapper)) cmd.Insert(0, wrapper);
             var info = new ProcessStartInfo(cmd[0]) { RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false }; foreach (var a in cmd.Skip(1)) info.ArgumentList.Add(a);
@@ -107,8 +113,8 @@ public static class ClosedLoopRunner
             }
             finally { await app.StopAsync(CancellationToken.None); }
         }
-        foreach (var language in languages) await Once(language, "deterministic", "correctness");
-        foreach (var language in languages.Reverse()) await Once(language, "deterministic", "repeat-correctness");
+        if (validationReps >= 1) foreach (var language in languages) await Once(language, "deterministic", "correctness");
+        if (validationReps >= 2) foreach (var language in languages.Reverse()) await Once(language, "deterministic", "repeat-correctness");
         if (Get("--check-only", "false") != "true")
         {
             for (int n = 1; n <= baselineReps; n++) foreach (var language in n % 2 == 1 ? languages : languages.Reverse()) await Once(language, "async", $"baseline-{n}");
@@ -124,6 +130,7 @@ public static class ClosedLoopRunner
             target_seconds = seconds,
             warmup_messages = count / 10,
             baseline_repetitions = baselineReps,
+            validation_repetitions = validationReps,
             requested_threadpool_spin_limit = spinLimit,
             first_language = languages[0],
             client_affinity = o.GetValueOrDefault("--app-cpus"),
@@ -135,7 +142,7 @@ public static class ClosedLoopRunner
             dataset_sha256 = DatasetHash(recording),
             csharp_sha256 = File.Exists(csharp) ? Hash(File.ReadAllBytes(csharp)) : null,
             rust_sha256 = File.Exists(rust) ? Hash(File.ReadAllBytes(rust)) : null,
-            exact_deterministic_equivalence = languages.Length == 2,
+            exact_deterministic_equivalence = languages.Length == 2 && validationReps > 0,
             performance_ratios_published = false,
             interpretation = "Synthetic execution mechanics, not historical fills. Asynchronous workloads may diverge; compare counts and readiness before resource/latency conclusions.",
             paired_measured_work_differences = Enumerable.Range(1, reps)
